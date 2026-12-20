@@ -1,0 +1,182 @@
+# Especificação de Validação e Testes
+
+> Documento complementar à [Especificação geral do Pixel's Art Studio](Pixels_Art_Studio_Especificacao_Completa.md).
+
+## 10. Regras gerais de validação
+
+Todos os cálculos deverão possuir validações para impedir resultados incorretos.
+
+| Campo | Regra |
+|---|---|
+| Preço unitário | Não pode ser negativo |
+| Quantidade | Deve ser maior ou igual a zero |
+| Tempo de produção | Não pode ser negativo |
+| Custo por minuto | Não pode ser negativo |
+| Margem de lucro | Não pode ser negativa |
+| Taxa da plataforma | Deve ser maior ou igual a zero e menor que 100% |
+| Nome do item | Obrigatório |
+| Material selecionado | Deve estar ativo |
+
+Outras regras:
+
+- Não permitir itens duplicados na mesma composição ou consolidar automaticamente suas quantidades.
+- Não realizar cálculos com campos inválidos.
+- Não permitir divisão por zero na fórmula do preço final.
+- Exibir mensagens claras quando houver dados inválidos.
+- Se não houver materiais ou embalagens selecionados, apresentar custo zero.
+
+
+## 11. Precisão matemática e arredondamento
+
+Os valores de cadastro e os cálculos deverão preservar casas decimais além das duas utilizadas na apresentação.
+
+O JavaScript utiliza `Number`, que trabalha com representação binária de ponto flutuante. Portanto, os desenvolvedores deverão tomar cuidados para evitar erros de precisão.
+
+Recomendações:
+
+- Não arredondar cada material individualmente para duas casas antes da soma.
+- Preservar a precisão dos preços unitários.
+- Arredondar somente na apresentação ou no momento definido pela regra comercial.
+- Utilizar uma estratégia de precisão decimal consistente, como cálculos em unidades fracionárias com escala adequada ou uma implementação decimal baseada em strings e inteiros.
+- Não converter valores de alta precisão para centavos antes de terminar os cálculos de custo.
+
+A regra de arredondamento do preço sugerido deverá ser aplicada somente depois do cálculo completo do preço final.
+
+
+## 12. Critérios de aceite
+
+A aplicação será considerada funcional quando atender aos seguintes critérios.
+
+### Página inicial e Gestão de Preços
+
+- [ ] Exibir o nome Pixel's Art Studio.
+- [ ] Exibir Gestão de Preços como a ferramenta principal.
+- [ ] Permitir acessar os três módulos: precificação de chaveiros, precificação de embalagens e cadastro e manutenção de preços.
+- [ ] Permitir retornar à página inicial.
+
+### Precificação de chaveiros
+
+- [ ] Carregar materiais cadastrados.
+- [ ] Permitir selecionar vários materiais.
+- [ ] Permitir informar quantidades.
+- [ ] Calcular o custo individual dos materiais.
+- [ ] Calcular o custo total dos materiais.
+- [ ] Calcular a mão de obra.
+- [ ] Calcular o custo total de produção.
+- [ ] Calcular o lucro.
+- [ ] Aplicar a taxa da plataforma.
+- [ ] Calcular o preço final.
+- [ ] Sugerir preço comercial terminado em ,90.
+- [ ] Atualizar os resultados automaticamente.
+- [ ] Não incluir custos de embalagem.
+
+### Precificação de embalagens
+
+- [ ] Carregar embalagens cadastradas.
+- [ ] Permitir selecionar várias embalagens.
+- [ ] Permitir informar quantidades.
+- [ ] Calcular custos individuais.
+- [ ] Calcular o custo total.
+- [ ] Não aplicar margem de lucro.
+- [ ] Não aplicar taxa de plataforma.
+
+### Cadastro e manutenção de preços
+
+- [ ] Listar todos os materiais.
+- [ ] Listar todas as embalagens.
+- [ ] Permitir editar preços.
+- [ ] Permitir cadastrar novos itens.
+- [ ] Permitir desativar e reativar itens.
+- [ ] Atualizar os dados persistidos.
+- [ ] Refletir alterações nas ferramentas de cálculo.
+
+### Persistência
+
+- [ ] Salvar os dados no LocalStorage.
+- [ ] Recuperar os dados após fechar e abrir o navegador.
+- [ ] Não sobrescrever dados existentes na inicialização.
+- [ ] Permitir exportar e importar backup.
+- [ ] Permitir restaurar os dados iniciais.
+
+### Compatibilidade
+
+- [ ] Funcionar em navegadores modernos de desktop.
+- [ ] Funcionar em navegadores modernos de Android.
+- [ ] Funcionar em Safari no iPhone.
+- [ ] Adaptar a interface a diferentes larguras de tela.
+- [ ] Permitir utilização por toque e por mouse.
+- [ ] Não depender de conexão com a internet para as funcionalidades principais.
+
+
+## 13. Cenários de teste
+
+### Cenário 1 — Precificação básica de chaveiro
+
+Entradas:
+
+- Materiais: R$ 3,60798.
+- Tempo: 30 minutos.
+- Custo por minuto: R$ 0,10.
+- Margem: 30%.
+- Taxa: 0%.
+
+Resultado esperado:
+
+- Mão de obra: R$ 3,00.
+- Custo total: R$ 6,60798.
+- Lucro: R$ 1,982394.
+- Preço final: R$ 8,590374.
+- Preço sugerido: R$ 8,90.
+
+### Cenário 2 — Precificação com taxa da plataforma
+
+Entradas:
+
+- Custo total de produção: R$ 100,00.
+- Margem: 30%.
+- Taxa da plataforma: 20%.
+
+Resultado esperado:
+
+- Lucro: R$ 30,00.
+- Preço final: R$ 162,50.
+
+### Cenário 3 — Precificação de embalagem
+
+Entradas:
+
+- Envelope A5: 1 unidade.
+- Saquinho: 1 unidade.
+- Lacre: 1 unidade.
+- Plástico bolha: 1 unidade.
+
+Resultado esperado:
+
+- Custo total: R$ 1,06163.
+
+### Cenário 4 — Alteração de preço
+
+1. Abrir o módulo de cadastro e manutenção de preços na Gestão de Preços.
+2. Alterar o preço da Corrente Bolinhas.
+3. Salvar.
+4. Abrir o módulo de precificação de chaveiros.
+5. Selecionar Corrente Bolinhas.
+
+Resultado esperado: o novo preço deverá ser utilizado automaticamente.
+
+### Cenário 5 — Persistência
+
+1. Alterar o preço de um material.
+2. Fechar a aplicação.
+3. Abrir novamente.
+
+Resultado esperado: o preço alterado deverá permanecer salvo.
+
+### Cenário 6 — Acesso por celular
+
+1. Abrir o endereço da aplicação em um navegador de smartphone.
+2. Acessar os três módulos da Gestão de Preços.
+3. Alterar quantidades e preços.
+4. Navegar entre as telas.
+
+Resultado esperado: todas as funcionalidades deverão estar disponíveis e a interface deverá se adaptar à tela, sem exigir instalação de aplicativo.
