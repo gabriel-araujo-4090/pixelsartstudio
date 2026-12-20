@@ -13,6 +13,7 @@ A implementação deverá utilizar exclusivamente tecnologias executáveis diret
 | JavaScript ES6+ | Regras de negócio e interações |
 | LocalStorage | Persistência local dos dados |
 | JSON | Estrutura dos dados armazenados e backup |
+| CSV | Importação e exportação de dados da Gestão de Eventos |
 
 ### 2.1. Restrições
 
@@ -60,16 +61,20 @@ O LocalStorage pertence à origem do site e ao perfil do navegador. Portanto:
 
 ## 3. Arquitetura da aplicação
 
-A aplicação deverá possuir uma página inicial e uma ferramenta principal: Gestão de Preços, organizada em três módulos.
+A aplicação deverá possuir uma página inicial e duas ferramentas independentes: Gestão de Preços, organizada em três módulos, e Gestão de Eventos, organizada em uma tela fixa reutilizada a cada evento.
 
 ```text
 PIXEL'S ART STUDIO
 │
 ├── Página Inicial
-│   └── Gestão de Preços
-│       ├── Precificação de Chaveiros
-│       ├── Precificação de Embalagens
-│       └── Cadastro e Manutenção de Preços
+│   ├── Gestão de Preços
+│   │   ├── Precificação de Chaveiros
+│   │   ├── Precificação de Embalagens
+│   │   └── Cadastro e Manutenção de Preços
+│   └── Gestão de Eventos
+│       ├── Evento em andamento: data, estoque e vendas
+│       ├── Conclusão do evento
+│       └── Consulta e exportação dos dois eventos concluídos mais recentes
 │
 ├── Dados Compartilhados
 │   ├── Cadastro de Materiais
@@ -79,7 +84,7 @@ PIXEL'S ART STUDIO
     └── LocalStorage
 ```
 
-Os módulos deverão manter separadas as regras de cada cálculo e compartilhar os cadastros de materiais e embalagens por meio da Gestão de Preços.
+Os módulos deverão manter separadas as regras de cada cálculo. A Gestão de Preços compartilhará os cadastros de materiais e embalagens entre seus módulos. A Gestão de Eventos manterá seus produtos, vendas e histórico independentes desses cadastros.
 
 Uma alteração de preço realizada no módulo de cadastro deverá refletir nos próximos cálculos dos módulos de chaveiros e embalagens.
 
@@ -91,7 +96,8 @@ pixels-art-studio/
 ├── index.html
 │
 ├── pages/
-│   └── gestao-de-precos.html
+│   ├── gestao-de-precos.html
+│   └── gestao-de-eventos.html
 │
 ├── css/
 │   ├── style.css
@@ -103,7 +109,8 @@ pixels-art-studio/
 │   ├── materials.js
 │   ├── packaging.js
 │   ├── keychain-pricing.js
-│   └── packaging-pricing.js
+│   ├── packaging-pricing.js
+│   └── event-management.js
 │
 ├── data/
 │   └── initial-data.js
@@ -138,9 +145,23 @@ localStorage.setItem(
     "pixels_art_studio_packaging",
     JSON.stringify(embalagens)
 );
+
+localStorage.setItem(
+    "pixels_art_studio_event_current",
+    JSON.stringify(eventoEmAndamento)
+);
+
+localStorage.setItem(
+    "pixels_art_studio_events_completed",
+    JSON.stringify(eventosConcluidos)
+);
 ```
 
-Também poderá ser utilizada uma chave para configurações gerais.
+`eventoEmAndamento` deverá conter a data, os produtos em estoque e os registros de venda. `eventosConcluidos` deverá conter no máximo os dois eventos concluídos mais recentes, incluindo estoque final e vendas. Os registros concluídos serão imutáveis pela interface.
+
+A tela é fixa: a conclusão arquiva o evento atual, remove do histórico o mais antigo caso já existam dois e inicializa um novo evento em andamento em branco.
+
+Uma falha ao persistir dados, inclusive por limite de armazenamento do navegador, deverá ser apresentada claramente; a interface não deverá indicar sucesso quando a gravação falhar.
 
 ### 8.3. Carregamento inicial
 
@@ -149,27 +170,32 @@ Ao abrir a aplicação:
 1. Verificar se existem dados armazenados.
 2. Caso existam, carregar os dados salvos.
 3. Caso não existam, inicializar os cadastros com os valores padrão definidos na [Especificação Funcional — Gestão de Preços](Especificacao-Funcional-Gestao-de-Precos.md).
-4. Disponibilizar os dados para os módulos da Gestão de Preços.
+4. Disponibilizar os cadastros de materiais e embalagens à Gestão de Preços.
+5. Carregar ou inicializar o evento em andamento e carregar os eventos concluídos sem substituir dados existentes.
 
 A inicialização não deverá sobrescrever cadastros existentes.
 
 ### 8.4. Alterações
 
-Toda alteração de preço, cadastro ou status deverá ser persistida automaticamente após a confirmação do usuário.
+Toda alteração de preço, cadastro ou status da Gestão de Preços deverá ser persistida automaticamente após a confirmação do usuário. Alterações no estoque e registros de venda do evento em andamento também deverão ser persistidos no LocalStorage.
 
-Ao navegar entre os módulos da Gestão de Preços, os dados deverão permanecer disponíveis.
+Ao navegar entre as ferramentas, os dados deverão permanecer disponíveis.
 
 ### 8.5. Backup e restauração
 
-Recomenda-se disponibilizar, no módulo de cadastro e manutenção de preços:
+No módulo de cadastro e manutenção de preços, disponibilizar:
 
 - Exportar cadastros para arquivo JSON.
 - Importar cadastros de um arquivo JSON.
 - Restaurar os dados iniciais.
 
-Antes de importar ou restaurar dados, solicitar confirmação do usuário.
+O backup e a restauração geral em JSON deverão incluir os cadastros, o evento em andamento e os dois eventos concluídos. O formato geral do backup deverá ser versionado. Ao restaurar um backup anterior que não contenha campos de eventos, preservar os cadastros existentes no arquivo e inicializar os campos de evento sem falha. Antes de importar um backup geral ou restaurar dados, solicitar confirmação do usuário.
 
-A importação deverá validar a estrutura do arquivo antes de substituir os dados existentes.
+A importação de backup geral deverá validar a estrutura antes de substituir os dados existentes. Ela é distinta dos menus **Importar** e **Exportar** da Gestão de Eventos:
+
+- A importação da Gestão de Eventos aceita CSV ou JSON com produtos de estoque, valida o arquivo inteiro e solicita confirmação antes de substituir a lista de produtos do evento em andamento. Não altera registros de venda.
+- A exportação da Gestão de Eventos aceita CSV ou JSON e permite selecionar estoque ou vendas do evento em andamento ou de um evento concluído retido.
+- As operações de evento deverão usar APIs de arquivo/download do próprio navegador, sem serviços externos.
 
 A restauração deverá ser uma ação explícita, nunca automática.
 
@@ -195,7 +221,7 @@ A aplicação deverá ser preparada para futuras expansões, como:
 
 Essas expansões não fazem parte da primeira versão e não deverão aumentar desnecessariamente a complexidade da implementação inicial.
 
-**Objetivo da primeira entrega:** disponibilizar uma ferramenta web responsiva de Gestão de Preços, funcional e confiável, com módulos para calcular custos de chaveiros e embalagens e manter centralizadamente os preços dos itens utilizados.
+**Objetivo da primeira entrega:** disponibilizar uma aplicação web responsiva e confiável com Gestão de Preços (cálculos e cadastros compartilhados) e Gestão de Eventos (estoque, vendas, histórico local limitado e importação/exportação de dados).
 
 ---
 
@@ -205,9 +231,9 @@ Essas expansões não fazem parte da primeira versão e não deverão aumentar d
 A equipe deverá entregar:
 
 1. Todos os arquivos HTML, CSS e JavaScript necessários.
-2. A aplicação com a ferramenta Gestão de Preços e seus três módulos funcionais.
+2. A aplicação com as ferramentas Gestão de Preços e Gestão de Eventos.
 3. Os cadastros iniciais de materiais e embalagens.
-4. A persistência local dos cadastros.
+4. A persistência local dos cadastros, do evento em andamento e dos dois eventos concluídos mais recentes.
 5. As funcionalidades de backup e restauração.
 6. A interface responsiva seguindo a identidade visual definida.
 7. Instruções simples para executar a aplicação por meio de um servidor HTTP estático local.

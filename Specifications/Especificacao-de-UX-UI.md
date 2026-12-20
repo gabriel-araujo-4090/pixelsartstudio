@@ -6,16 +6,21 @@
 
 ### 9.1. Página inicial
 
-A página inicial deverá apresentar o nome **Pixel's Art Studio** e uma opção principal de navegação para a ferramenta **Gestão de Preços**.
+A página inicial deverá apresentar o nome **Pixel's Art Studio** e opções de navegação para as ferramentas **Gestão de Preços** e **Gestão de Eventos**.
 
-Essa opção deverá possuir um título e uma breve descrição dos módulos disponíveis.
+Cada opção deverá possuir um título, uma breve descrição e um botão de acesso.
 
-**Gestão de Preços**  
+**Gestão de Preços**
+
 Descrição: calcule preços de chaveiros, custos de embalagens e gerencie os preços dos materiais e das embalagens.
+
+**Gestão de Eventos**
+
+Descrição: organize o estoque do evento, registre vendas e consulte ou exporte os dados dos eventos recentes.
 
 ### 9.2. Navegação
 
-Os módulos deverão permitir retornar à página inicial ou navegar entre as demais áreas da Gestão de Preços.
+As ferramentas deverão permitir retornar à página inicial. Os módulos da Gestão de Preços deverão permitir navegação interna entre si; a Gestão de Eventos deverá oferecer acesso ao evento em andamento e aos dois eventos concluídos mais recentes.
 
 A navegação deverá ser simples e consistente.
 
@@ -183,7 +188,7 @@ Os ícones deverão ser armazenados localmente ou implementados com SVG inline p
 
 ### 15.6. Página inicial — Dashboard
 
-A página inicial deverá apresentar o nome **Pixel's Art Studio** e um cartão principal de acesso à Gestão de Preços.
+A página inicial deverá apresentar o nome **Pixel's Art Studio** e cartões de acesso às ferramentas Gestão de Preços e Gestão de Eventos.
 
 #### Cabeçalho
 
@@ -201,9 +206,15 @@ A página inicial deverá apresentar o nome **Pixel's Art Studio** e um cartão 
 - Descrição curta indicando os três módulos: precificação de chaveiros, precificação de embalagens e cadastro e manutenção de preços.
 - Botão de acesso.
 
-O cartão deverá possuir animações suaves ao passar o mouse, como pequena elevação e alteração discreta da sombra.
+**Cartão — Gestão de Eventos**
 
-O cartão principal deverá ficar em destaque e adaptar-se à largura disponível. Dentro da Gestão de Preços, os três módulos deverão ser apresentados por navegação interna, como abas, cartões menores ou controles equivalentes, mantendo o acesso claro em computadores e smartphones.
+- Fundo azul pastel ou lavanda, mantendo contraste com o cartão de Gestão de Preços.
+- Ícone relacionado a estoque, evento ou vendas.
+- Título em destaque.
+- Descrição curta indicando cadastro de estoque, registro de vendas e exportação.
+- Botão de acesso.
+
+Os cartões deverão possuir animações suaves ao passar o mouse, como pequena elevação e alteração discreta da sombra. O dashboard deverá adaptar os cartões à largura disponível. Dentro da Gestão de Preços, os três módulos deverão ser apresentados por navegação interna, como abas, cartões menores ou controles equivalentes.
 
 ### 15.7. Tela de precificação de chaveiros
 
@@ -364,7 +375,7 @@ O design deverá ser adaptável a diferentes resoluções.
 
 **Desktop:**
 
-- Dashboard com um cartão principal de acesso à Gestão de Preços.
+- Dashboard com cartões de acesso à Gestão de Preços e à Gestão de Eventos.
 - Área de cálculo com distribuição em colunas.
 - Resultados em painel lateral ou cartão destacado.
 
@@ -460,5 +471,40 @@ A inspiração deverá combinar:
 O resultado deverá ser uma aplicação visualmente agradável, mas principalmente funcional.
 
 **Diretriz principal:** a aparência deverá ser Kawaii sem comprometer a clareza dos cálculos, a leitura dos valores ou a facilidade de navegação.
+
+### 15.17. Tela de Gestão de Eventos
+
+A tela deverá representar um espaço fixo reutilizado a cada evento, sem ação para criar eventos. Deverá permitir retornar ao dashboard.
+
+#### Cabeçalho e evento em andamento
+
+- Exibir a data do evento e permitir informá-la ou alterá-la.
+- Indicar claramente que o evento está em andamento.
+- Disponibilizar ações visíveis **Importar**, **Exportar** e **Concluir evento**.
+- Persistir automaticamente as alterações do evento em andamento.
+
+#### Estoque
+
+Exibir nome, preço unitário, quantidade inicial e quantidade disponível de cada produto. O formulário de produto deverá solicitar nome, preço e quantidade. Em telas pequenas, os itens deverão ser apresentados em cartões ou linhas adaptadas, sem exigir rolagem horizontal para as ações principais.
+
+#### Registro de vendas
+
+Permitir selecionar produtos do estoque e informar quantidades. Exibir preço unitário, subtotal e total da venda; mostrar o saldo atualizado após a confirmação. Mensagens de estoque insuficiente deverão ser claras e não poderão depender apenas da cor.
+
+#### Histórico de eventos concluídos
+
+Disponibilizar consulta aos dois eventos concluídos mais recentes. A visualização de um evento concluído será somente para leitura, com ações para exportar seus dados.
+
+#### Menus de importação e exportação
+
+- Clicar em **Importar** deverá apresentar as opções **CSV** e **JSON**; após escolher, abrir o seletor de arquivo.
+- Antes de substituir os produtos atuais do estoque em andamento, apresentar confirmação. Informar que vendas já registradas não serão alteradas e que as quantidades importadas se tornam os novos saldos disponíveis.
+- Clicar em **Exportar** deverá apresentar as opções **CSV** e **JSON** e, em seguida, permitir escolher o evento e exportar estoque ou vendas.
+- Exibir mensagens explícitas de sucesso ou erro de importação/exportação.
+- Os menus e seletores deverão ser acessíveis por teclado e toque, com foco visível e nomes claros.
+
+#### Conclusão
+
+O botão **Concluir evento** deverá solicitar confirmação e salvar o evento para consulta futura. Após a conclusão, a tela deverá ficar pronta para o próximo evento, sem formulário de criação separado. Ao exceder dois eventos concluídos, o mais antigo deixará de aparecer no histórico.
 
 ---
