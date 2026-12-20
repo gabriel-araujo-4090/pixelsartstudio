@@ -9,6 +9,7 @@ Cadastros salvos por uma versão anterior são atualizados automaticamente, sem 
 - `pages/chaveiros.html`: custos e preço sugerido dos chaveiros.
 - `pages/embalagens.html`: custo dos materiais de embalagem.
 - `pages/materiais.html`: cadastros, preços, backup e restauração.
+- `pages/eventos.html`: estoque, vendas, importação/exportação e histórico de eventos.
 
 ## Executar localmente
 
