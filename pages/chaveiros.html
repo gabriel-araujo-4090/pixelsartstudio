@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8fd">
+  <meta name="description" content="Calcule o custo e o preço sugerido dos seus chaveiros artesanais.">
+  <title>Precificação de Chaveiros — Pixel's Art Studio</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="chaveiros">
+  <header class="site-header">
+    <a class="brand" href="../index.html" aria-label="Pixel's Art Studio — início">
+      <img class="brand-logo" src="../assets/pixels-art-studio-logo.png" alt="">
+      <span>Pixel's Art Studio</span>
+    </a>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a href="chaveiros.html" aria-current="page">Chaveiros</a>
+      <a href="embalagens.html">Embalagens</a>
+      <a href="materiais.html">Materiais e preços</a>
+    </nav>
+  </header>
+  <main class="container">
+    <p id="app-error" class="error-message" role="alert" hidden></p>
+    <div class="page-heading">
+      <a class="back-link" href="../index.html">← Início</a>
+      <p class="eyebrow">PRECIFICAÇÃO</p>
+      <h1>Seu chaveiro, no valor certo</h1>
+      <p>Adicione os materiais e ajuste os parâmetros para ver o resultado atualizado.</p>
+    </div>
+    <div class="calculator-layout">
+      <section class="panel" aria-labelledby="materials-title">
+        <div class="panel-heading">
+          <div><p class="eyebrow">COMPOSIÇÃO</p><h2 id="materials-title">Materiais utilizados</h2></div>
+          <span class="heading-sparkle" aria-hidden="true">✦</span>
+        </div>
+        <div id="keychain-rows" class="line-list"></div>
+        <button type="button" class="button button-secondary" id="add-material">＋ Adicionar material</button>
+      </section>
+      <div class="side-stack">
+        <section class="panel" aria-labelledby="parameters-title">
+          <p class="eyebrow">PRODUÇÃO</p>
+          <h2 id="parameters-title">Parâmetros</h2>
+          <div class="field-grid">
+            <label>Tempo de produção <span class="input-unit"><input id="minutes" type="number" min="0" step="any" value="30"><span>min</span></span></label>
+            <label>Custo por minuto <span class="input-unit"><span>R$</span><input id="cost-per-minute" type="number" min="0" step="any" value="0.10"></span></label>
+            <label>Margem de lucro <span class="input-unit"><input id="margin" type="number" min="0" step="any" value="30"><span>%</span></span></label>
+            <label>Taxa da plataforma <span class="input-unit"><input id="fee" type="number" min="0" max="99.99" step="any" value="0"><span>%</span></span></label>
+          </div>
+          <p id="keychain-error" class="error-message" role="alert" hidden></p>
+        </section>
+        <section class="result-panel" aria-labelledby="result-title" aria-live="polite">
+          <p class="eyebrow">RESUMO DO CÁLCULO</p>
+          <h2 id="result-title">Seu resultado</h2>
+          <dl class="result-list">
+            <div><dt>Custo dos materiais</dt><dd id="materials-cost">R$ 0,00</dd></div>
+            <div><dt>Mão de obra</dt><dd id="labor-cost">R$ 0,00</dd></div>
+            <div class="result-subtotal"><dt>Custo de produção</dt><dd id="production-cost">R$ 0,00</dd></div>
+            <div><dt>Lucro</dt><dd id="profit">R$ 0,00</dd></div>
+            <div><dt>Preço final</dt><dd id="final-price">R$ 0,00</dd></div>
+          </dl>
+          <div class="suggested-price"><span>Preço sugerido</span><strong id="suggested-price">R$ 0,00</strong></div>
+          <p class="result-hint">Arredondado para cima até terminar em ,90.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script defer src="../js/domain.js"></script>
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/app.js"></script>
+</body>
+</html>

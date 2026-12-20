@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8fd">
+  <meta name="description" content="Ferramentas locais de precificação para o Pixel's Art Studio.">
+  <title>Pixel's Art Studio</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="inicio">
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Pixel's Art Studio — início">
+      <img class="brand-logo" src="assets/pixels-art-studio-logo.png" alt="">
+      <span>Pixel's Art Studio</span>
+    </a>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a href="pages/chaveiros.html">Chaveiros</a>
+      <a href="pages/embalagens.html">Embalagens</a>
+      <a href="pages/materiais.html">Materiais e preços</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <p id="app-error" class="error-message" role="alert" hidden></p>
+    <section class="hero">
+      <p class="eyebrow">AH QUALÉ, SEI LÁ MOR...</p>
+      <h1>Pequena Artista,<br><span>Grandes Sonhos</span></h1>
+      <p class="hero-copy">Calcule os custos dos seus chaveiros e embalagens com praticidade. Seus dados ficam salvos neste navegador.</p>
+    </section>
+    <div class="tool-grid">
+      <a class="tool-card card-blue" href="pages/chaveiros.html">
+        <span class="tool-icon" aria-hidden="true">✿</span>
+        <h2>Precificação de chaveiros</h2>
+        <p>Some materiais, mão de obra, lucro e taxa para encontrar um preço sugerido.</p>
+        <span class="card-link">Começar cálculo <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="tool-card card-lavender" href="pages/embalagens.html">
+        <span class="tool-icon" aria-hidden="true">▱</span>
+        <h2>Precificação de embalagens</h2>
+        <p>Descubra o custo total dos itens usados para preparar um pedido.</p>
+        <span class="card-link">Calcular embalagem <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="tool-card card-pink" href="pages/materiais.html">
+        <span class="tool-icon" aria-hidden="true">♡</span>
+        <h2>Materiais e preços</h2>
+        <p>Atualize preços e mantenha seus materiais e embalagens organizados.</p>
+        <span class="card-link">Gerenciar itens <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+    <p class="privacy-note"><span aria-hidden="true">◉</span> Funciona localmente. Nenhum dado é enviado para a internet.</p>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script defer src="js/domain.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

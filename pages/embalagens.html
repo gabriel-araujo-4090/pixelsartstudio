@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8fd">
+  <meta name="description" content="Calcule o custo das embalagens usadas nos seus pedidos.">
+  <title>Precificação de Embalagens — Pixel's Art Studio</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="embalagens">
+  <header class="site-header">
+    <a class="brand" href="../index.html" aria-label="Pixel's Art Studio — início">
+      <img class="brand-logo" src="../assets/pixels-art-studio-logo.png" alt="">
+      <span>Pixel's Art Studio</span>
+    </a>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a href="chaveiros.html">Chaveiros</a>
+      <a href="embalagens.html" aria-current="page">Embalagens</a>
+      <a href="materiais.html">Materiais e preços</a>
+    </nav>
+  </header>
+  <main class="container">
+    <p id="app-error" class="error-message" role="alert" hidden></p>
+    <div class="page-heading">
+      <a class="back-link" href="../index.html">← Início</a>
+      <p class="eyebrow">PRECIFICAÇÃO</p>
+      <h1>Quanto custa preparar o pedido?</h1>
+      <p>Escolha as embalagens utilizadas para calcular o custo total.</p>
+    </div>
+    <section class="panel" aria-labelledby="packaging-list-title">
+      <div class="panel-heading">
+        <div><p class="eyebrow">COMPOSIÇÃO DO PEDIDO</p><h2 id="packaging-list-title">Embalagens utilizadas</h2></div>
+        <span class="heading-sparkle" aria-hidden="true">✦</span>
+      </div>
+      <div id="packaging-rows" class="line-list"></div>
+      <button type="button" class="button button-secondary" id="add-packaging">＋ Adicionar embalagem</button>
+    </section>
+    <section class="packaging-total" aria-live="polite">
+      <div><p class="eyebrow">CUSTO TOTAL</p><h2>Embalagens do pedido</h2></div>
+      <strong id="packaging-total">R$ 0,00</strong>
+    </section>
+    <p id="packaging-error" class="error-message" role="alert" hidden></p>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script defer src="../js/domain.js"></script>
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/app.js"></script>
+</body>
+</html>

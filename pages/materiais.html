@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8fd">
+  <meta name="description" content="Gerencie materiais, embalagens e preços do Pixel's Art Studio.">
+  <title>Materiais e Preços — Pixel's Art Studio</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="materiais">
+  <header class="site-header">
+    <a class="brand" href="../index.html" aria-label="Pixel's Art Studio — início">
+      <img class="brand-logo" src="../assets/pixels-art-studio-logo.png" alt="">
+      <span>Pixel's Art Studio</span>
+    </a>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a href="chaveiros.html">Chaveiros</a>
+      <a href="embalagens.html">Embalagens</a>
+      <a href="materiais.html" aria-current="page">Materiais e preços</a>
+    </nav>
+  </header>
+  <main class="container">
+    <p id="app-error" class="error-message" role="alert" hidden></p>
+    <div class="page-heading">
+      <a class="back-link" href="../index.html">← Início</a>
+      <p class="eyebrow">ORGANIZAÇÃO DO ATELIÊ</p>
+      <h1>Materiais e preços</h1>
+      <p>Os preços atualizados serão usados nos próximos cálculos.</p>
+    </div>
+    <section class="panel admin-panel">
+      <div class="admin-toolbar">
+        <div class="tab-list" role="tablist" aria-label="Categoria dos itens">
+          <button type="button" class="tab active" role="tab" aria-selected="true" data-category="MATERIAL">Materiais</button>
+          <button type="button" class="tab" role="tab" aria-selected="false" data-category="EMBALAGEM">Embalagens</button>
+        </div>
+        <button type="button" class="button button-primary" id="add-item">＋ Novo item</button>
+      </div>
+      <div id="admin-list" class="admin-list"></div>
+    </section>
+    <section class="panel backup-panel">
+      <div><p class="eyebrow">SEUS DADOS</p><h2>Backup e restauração</h2><p>Guarde uma cópia ou transfira seus cadastros para outro navegador.</p></div>
+      <div class="backup-actions">
+        <button type="button" class="button button-secondary" id="export-backup">Exportar JSON</button>
+        <label class="button button-secondary file-button">Importar JSON<input id="import-backup" type="file" accept="application/json,.json"></label>
+        <button type="button" class="button button-danger" id="reset-data">Restaurar dados iniciais</button>
+      </div>
+    </section>
+    <p id="admin-error" class="error-message" role="alert" hidden></p>
+  </main>
+  <dialog id="item-dialog" class="item-dialog">
+    <form id="item-form">
+      <div class="dialog-heading"><div><p class="eyebrow" id="dialog-eyebrow">CADASTRO</p><h2 id="dialog-title">Novo item</h2></div><button type="button" class="icon-button" id="close-dialog" aria-label="Fechar">×</button></div>
+      <label>Nome do item<input id="item-name" name="name" type="text" required maxlength="80"></label>
+      <label>Preço unitário (R$)<input id="item-price" name="price" type="number" min="0" step="any" required></label>
+      <label class="checkbox-label"><input id="item-active" name="active" type="checkbox" checked> Item ativo</label>
+      <p id="dialog-error" class="error-message" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button button-quiet" id="cancel-dialog">Cancelar</button><button type="submit" class="button button-primary">Salvar</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script defer src="../js/domain.js"></script>
+  <script defer src="../js/storage.js"></script>
+  <script defer src="../js/app.js"></script>
+</body>
+</html>
