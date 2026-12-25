@@ -1,3 +1,6 @@
+import { createEventsService } from './events-service.js';
+import { supabase } from './supabase.js';
+
 (function (global) {
   'use strict';
 
@@ -7,7 +10,12 @@
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const dateFormatter = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' });
   let state;
+  let eventsService;
+  let activeGroupId;
+  let canEdit = false;
+  let currentIsRemote = false;
   let editingProductId = null;
+  let pendingSaleRequestId = null;
   let toastTimer;
 
   const productDialog = $('#product-dialog');
@@ -28,24 +36,36 @@
     toastTimer = setTimeout(() => toast.classList.remove('visible'), 2800);
   }
 
-  function saveState(successMessage) {
+  async function reloadRemote(successMessage) {
     try {
-      storage.save(state);
+      const loaded = await eventsService.load(activeGroupId);
+      state = loaded;
+      currentIsRemote = Boolean(state.current);
+      if (!state.current) state.current = domain.createEvent();
+      renderAll();
       showError('#app-error', '');
       if (successMessage) showToast(successMessage);
       return true;
     } catch (error) {
-      showError('#app-error', `Não foi possível salvar os dados neste navegador: ${error.message || 'erro de armazenamento.'}`);
+      showError('#app-error', `A alteração pode não ter sido carregada do servidor: ${error.message || 'erro de conexão.'}`);
       return false;
     }
   }
 
-  function invokeEventMethod(name, ...args) {
-    const result = domain[name](...args);
-    if (result && typeof result === 'object' && !Array.isArray(result)) {
-      if (name === 'completeEvent' || result.id === state.current.id) state.current = result;
+  async function performRemote(action, successMessage, errorSelector = '#app-error') {
+    if (!canEdit || !currentIsRemote) {
+      showError(errorSelector, 'Somente o proprietário pode alterar um evento compartilhado.');
+      return false;
     }
-    return result;
+    try {
+      await action();
+      await reloadRemote();
+      if (successMessage) showToast(successMessage);
+      return true;
+    } catch (error) {
+      showError(errorSelector, error.message || 'Não foi possível salvar os dados no servidor.');
+      return false;
+    }
   }
 
   function requireActiveEvent() {
@@ -66,6 +86,10 @@
   function safeCount(value) {
     const number = Number(value);
     return Number.isFinite(number) ? number : 0;
+  }
+
+  function hasValidMoneyPrecision(value) {
+    return Math.abs(value * 100000000 - Math.round(value * 100000000)) <= 0.000001;
   }
 
   function soldByProduct(event, productId) {
@@ -106,7 +130,7 @@
       available.textContent = String(safeCount(product.quantidadeDisponivel));
       const actions = document.createElement('td');
       actions.className = 'event-row-actions';
-      if (!isCompleted(state.current)) {
+      if (!isCompleted(state.current) && canEdit && currentIsRemote) {
         actions.append(
           makeButton('Editar', 'edit-button', () => openProductDialog(product), `Editar ${product.nome}`),
           makeButton('Remover', 'edit-button event-remove-button', () => removeProduct(product), `Remover ${product.nome}`)
@@ -161,7 +185,7 @@
       : 'Nenhuma unidade disponível para venda.';
     $('#sale-availability').textContent = availabilityText;
     $('#sale-dialog-availability').textContent = availabilityText;
-    const isLocked = isCompleted(state.current);
+    const isLocked = isCompleted(state.current) || !canEdit || !currentIsRemote;
     $('#open-sale-dialog').disabled = isLocked || available.length === 0;
     $('#add-sale-line').disabled = isLocked || available.length === 0;
     $('#save-sale').disabled = isLocked || available.length === 0;
@@ -173,7 +197,7 @@
   function addSaleLine() {
     const container = $('#sale-lines');
     const available = availableProducts();
-    const isLocked = isCompleted(state.current);
+    const isLocked = isCompleted(state.current) || !canEdit || !currentIsRemote;
     const line = document.createElement('div');
     line.className = 'sale-line';
 
@@ -293,15 +317,16 @@
 
   function renderCurrentEvent() {
     const event = state.current;
+    const editable = canEdit && currentIsRemote && !isCompleted(event);
     $('#event-date').value = event.data || '';
-    $('#event-date').disabled = isCompleted(event);
+    $('#event-date').disabled = !editable;
     $('#event-status').textContent = isCompleted(event) ? 'Concluído · somente consulta' : 'Em andamento';
     $('#event-status').classList.toggle('is-completed', isCompleted(event));
-    $('#complete-event').disabled = isCompleted(event);
+    $('#complete-event').disabled = !editable;
     $('#complete-event').textContent = isCompleted(event) ? 'Evento concluído' : 'Concluir evento';
-    $('#add-product').disabled = isCompleted(event);
-    $('#import-file').disabled = isCompleted(event);
-    $('#import-file').closest('.file-button').classList.toggle('is-disabled', isCompleted(event));
+    $('#add-product').disabled = !editable;
+    $('#import-file').disabled = !editable;
+    $('#import-file').closest('.file-button').classList.toggle('is-disabled', !editable);
     renderInventory();
     renderSales();
     renderSaleLines();
@@ -335,7 +360,7 @@
       card.className = 'completed-event-card';
       const details = document.createElement('div');
       const title = document.createElement('h3');
-      title.textContent = `${index === 0 ? 'Mais recente' : 'Anterior'} · ${eventDateLabel(event)}`;
+      title.textContent = `${index === 0 ? 'Mais recente' : `Evento ${index + 1}`} · ${eventDateLabel(event)}`;
       const summary = document.createElement('p');
       summary.textContent = `${(event.produtos || []).length} produtos · ${(event.vendas || []).length} vendas`;
       details.append(title, summary);
@@ -399,7 +424,7 @@
   }
 
   function openProductDialog(product = null) {
-    if (isCompleted(state.current)) return;
+    if (isCompleted(state.current) || !canEdit || !currentIsRemote) return;
     editingProductId = product ? product.id : null;
     $('#product-dialog-title').textContent = product ? 'Editar produto' : 'Novo produto';
     $('#product-dialog-eyebrow').textContent = product ? 'ATUALIZAR ESTOQUE' : 'NOVO PRODUTO';
@@ -434,13 +459,15 @@
     document.body.classList.remove('dialog-fallback-open');
   }
 
-  function removeProduct(product) {
+  async function removeProduct(product) {
     if (!confirm(`Remover “${product.nome}” do estoque? As vendas já registradas serão preservadas.`)) return;
     try {
       requireActiveEvent();
-      invokeEventMethod('removeProduct', state.current, product.id);
-      renderAll();
-      saveState('Produto removido do estoque.');
+      domain.removeProduct(JSON.parse(JSON.stringify(state.current)), product.id);
+      await performRemote(
+        () => eventsService.removeProduct(activeGroupId, state.current.id, product.id),
+        'Produto removido do estoque.'
+      );
     } catch (error) {
       showError('#app-error', error.message || 'Não foi possível remover o produto.');
     }
@@ -454,7 +481,14 @@
     const quantity = Number(quantityRaw);
     if (!name) throw new Error('Informe o nome do produto.');
     if (priceRaw === '' || !Number.isFinite(price) || price < 0) throw new Error('O preço deve ser um número igual ou maior que zero.');
+    if (!hasValidMoneyPrecision(price)) {
+      throw new Error('O preço pode ter no máximo oito casas decimais.');
+    }
     if (quantityRaw === '' || !Number.isInteger(quantity) || quantity < 0) throw new Error('A quantidade deve ser um número inteiro igual ou maior que zero.');
+    const editedProduct = (state.current.produtos || []).find(product => product.id === editingProductId);
+    if (editedProduct && quantity > editedProduct.quantidadeInicial) {
+      throw new Error('A quantidade disponível não pode superar a quantidade inicial.');
+    }
     const duplicate = (state.current.produtos || []).some(product =>
       product.id !== editingProductId && product.nome.trim().toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
     if (duplicate) throw new Error('Já existe um produto com esse nome no estoque.');
@@ -462,15 +496,24 @@
   }
 
   function bindProductDialog() {
-    $('#product-form').addEventListener('submit', event => {
+    $('#product-form').addEventListener('submit', async event => {
       event.preventDefault();
       try {
         requireActiveEvent();
+        if (!canEdit || !currentIsRemote) throw new Error('Somente o proprietário pode alterar o evento.');
         const product = validateProductForm();
-        if (editingProductId) invokeEventMethod('updateProduct', state.current, editingProductId, product);
-        else invokeEventMethod('addProduct', state.current, product);
-        renderAll();
-        if (saveState(editingProductId ? 'Produto atualizado.' : 'Produto cadastrado.')) closeDialog(productDialog);
+        const saved = editingProductId
+          ? await performRemote(
+            () => eventsService.updateProduct(activeGroupId, state.current.id, editingProductId, product),
+            'Produto atualizado.',
+            '#product-error'
+          )
+          : await performRemote(
+            () => eventsService.addProduct(activeGroupId, state.current.id, product),
+            'Produto cadastrado.',
+            '#product-error'
+          );
+        if (saved) closeDialog(productDialog);
       } catch (error) {
         showError('#product-error', error.message || 'Revise os dados do produto.');
       }
@@ -488,7 +531,7 @@
 
   function bindSales() {
     $('#open-sale-dialog').addEventListener('click', () => {
-      if (isCompleted(state.current) || availableProducts().length === 0) return;
+      if (isCompleted(state.current) || !canEdit || !currentIsRemote || availableProducts().length === 0) return;
       showError('#sale-error', '');
       renderSaleLines();
       openDialog(saleDialog);
@@ -503,7 +546,7 @@
       if (event.key === 'Escape' && saleDialog.classList.contains('fallback-open')) closeDialog(saleDialog);
     });
     $('#add-sale-line').addEventListener('click', () => {
-      if (isCompleted(state.current)) return;
+      if (isCompleted(state.current) || !canEdit || !currentIsRemote) return;
       const selectedCount = [...$('#sale-lines').querySelectorAll('.sale-product-select')].filter(select => select.value).length;
       if (selectedCount >= availableProducts().length) {
         showError('#sale-error', 'Todos os produtos disponíveis já estão nesta venda.');
@@ -512,10 +555,11 @@
       showError('#sale-error', '');
       addSaleLine();
     });
-    $('#sale-form').addEventListener('submit', event => {
+    $('#sale-form').addEventListener('submit', async event => {
       event.preventDefault();
       try {
         requireActiveEvent();
+        if (!canEdit || !currentIsRemote) throw new Error('Somente o proprietário pode registrar vendas.');
         const items = [];
         $('#sale-lines').querySelectorAll('.sale-line').forEach(line => {
           const produtoId = $('.sale-product-select', line).value;
@@ -534,13 +578,31 @@
           if (!Number.isFinite(precoUnitario) || precoUnitario < 0) {
             throw new Error(`Informe um preço válido para ${product.nome}.`);
           }
+          if (!hasValidMoneyPrecision(precoUnitario)) {
+            throw new Error('O preço pode ter no máximo oito casas decimais.');
+          }
           items.push({ produtoId, quantidade, precoUnitario });
         });
         if (!items.length) throw new Error('Adicione ao menos um produto à venda.');
-        invokeEventMethod('registerSale', state.current, items);
+        domain.registerSale(JSON.parse(JSON.stringify(state.current)), items);
         showError('#sale-error', '');
-        renderAll();
-        if (saveState('Venda registrada e saldo atualizado.')) closeDialog(saleDialog);
+        if (!pendingSaleRequestId) {
+          pendingSaleRequestId = global.crypto && typeof global.crypto.randomUUID === 'function'
+            ? global.crypto.randomUUID()
+            : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
+              const random = Math.random() * 16 | 0;
+              return (character === 'x' ? random : (random & 3 | 8)).toString(16);
+            });
+        }
+        const saved = await performRemote(
+          () => eventsService.registerSale(activeGroupId, state.current.id, items, pendingSaleRequestId),
+          'Venda registrada e saldo atualizado.',
+          '#sale-error'
+        );
+        if (saved) {
+          pendingSaleRequestId = null;
+          closeDialog(saleDialog);
+        }
       } catch (error) {
         showError('#sale-error', error.message || 'Não foi possível registrar a venda.');
       }
@@ -548,11 +610,17 @@
   }
 
   function bindDate() {
-    $('#event-date').addEventListener('change', () => {
+    $('#event-date').addEventListener('change', async () => {
       try {
         requireActiveEvent();
-        invokeEventMethod('setEventDate', state.current, $('#event-date').value);
-        saveState('Data do evento salva.');
+        if (!canEdit || !currentIsRemote) throw new Error('Somente o proprietário pode alterar o evento.');
+        const date = $('#event-date').value || null;
+        domain.setEventDate(JSON.parse(JSON.stringify(state.current)), date);
+        const saved = await performRemote(
+          () => eventsService.updateDate(activeGroupId, state.current.id, date),
+          'Data do evento salva.'
+        );
+        if (!saved) $('#event-date').value = state.current.data || '';
       } catch (error) {
         $('#event-date').value = state.current.data || '';
         showError('#app-error', error.message || 'Não foi possível salvar a data do evento.');
@@ -561,21 +629,17 @@
   }
 
   function bindCompletion() {
-    $('#complete-event').addEventListener('click', () => {
+    $('#complete-event').addEventListener('click', async () => {
       try {
         requireActiveEvent();
+        if (!canEdit || !currentIsRemote) throw new Error('Somente o proprietário pode concluir o evento.');
         if (!state.current.data) throw new Error('Informe a data do evento antes de concluí-lo.');
         if (!confirm(`Concluir o evento de ${eventDateLabel(state.current)}? O estoque e as vendas ficarão disponíveis somente para consulta e exportação.`)) return;
-        const completed = invokeEventMethod('completeEvent', state.current);
-        const archived = completed && typeof completed === 'object' ? completed : state.current;
-        if (!archived.concluido) archived.concluido = true;
-        if (!archived.concluidoEm) archived.concluidoEm = new Date().toISOString();
-        state.history = [archived, ...(state.history || []).filter(event => event.id !== archived.id)]
-          .sort((a, b) => new Date(b.concluidoEm || 0) - new Date(a.concluidoEm || 0))
-          .slice(0, 2);
-        state.current = domain.createEvent();
-        renderAll();
-        saveState('Evento concluído. A tela está pronta para o próximo evento.');
+        domain.completeEvent(JSON.parse(JSON.stringify(state.current)));
+        await performRemote(
+          () => eventsService.completeEvent(activeGroupId, state.current.id),
+          'Evento concluído. A tela está pronta para o próximo evento.'
+        );
       } catch (error) {
         showError('#app-error', error.message || 'Não foi possível concluir o evento.');
       }
@@ -606,9 +670,12 @@
         const parsedProducts = domain.parseImport(content, format);
         if (!Array.isArray(parsedProducts)) throw new Error('O arquivo não contém uma lista de produtos válida.');
         if (!confirm(`Importar ${parsedProducts.length} ${parsedProducts.length === 1 ? 'produto' : 'produtos'} substituirá todo o estoque atual. As vendas anteriores serão preservadas. Deseja continuar?`)) return;
-        state.current.produtos = parsedProducts;
-        renderAll();
-        if (saveState('Estoque importado com sucesso.')) showError('#import-error', '');
+        const saved = await performRemote(
+          () => eventsService.replaceStock(activeGroupId, state.current.id, parsedProducts),
+          'Estoque importado com sucesso.',
+          '#import-error'
+        );
+        if (saved) showError('#import-error', '');
       } catch (error) {
         showError('#import-error', error.message || 'Não foi possível importar o arquivo. O estoque atual foi mantido.');
       } finally {
@@ -658,21 +725,104 @@
     });
   }
 
-  function initialize() {
+  function hasEventData(event) {
+    return Boolean(event && (
+      event.data ||
+      (event.produtos && event.produtos.length) ||
+      (event.vendas && event.vendas.length)
+    ));
+  }
+
+  async function migrateLocalEvents(localState, remoteState) {
+    const remoteLegacyIds = new Set([
+      remoteState.current && remoteState.current._legacyId,
+      ...(remoteState.history || []).map(event => event._legacyId)
+    ].filter(Boolean));
+    const localCompleted = (localState.history || []).filter(isCompleted);
+    const pendingCompleted = localCompleted.filter(event => !remoteLegacyIds.has(event.id));
+    const localCurrent = localState.current && hasEventData(localState.current)
+      ? localState.current
+      : null;
+    const currentAlreadyImported = localCurrent && remoteLegacyIds.has(localCurrent.id);
+    const pendingCurrent = localCurrent && !currentAlreadyImported ? localCurrent : null;
+    const importCurrent = pendingCurrent && !remoteState.current;
+    const skippedCurrent = pendingCurrent && Boolean(remoteState.current);
+    const candidates = [...pendingCompleted, ...(importCurrent ? [pendingCurrent] : [])];
+
+    if (!candidates.length) {
+      if (skippedCurrent) {
+        showError('#app-error', 'O grupo já possui um evento em andamento. O evento local foi preservado neste navegador e não foi importado.');
+      }
+      return;
+    }
+
+    const localSales = candidates.reduce((count, event) => count + (event.vendas || []).length, 0);
+    const preview = [
+      `Prévia da migração de eventos deste navegador:`,
+      `${candidates.length} evento(s), ${(candidates.reduce((count, event) => count + (event.produtos || []).length, 0))} produto(s) e ${localSales} venda(s).`,
+      `${(remoteState.history || []).length} evento(s) concluído(s) já existem no grupo e serão preservados.`,
+      skippedCurrent ? 'O evento local em andamento não será importado porque já existe um evento em andamento no grupo.' : '',
+      'Os dados locais não serão apagados.'
+    ].filter(Boolean).join('\n');
+    if (!confirm(`${preview}\n\nImportar os eventos locais?`)) return;
+
+    for (const event of candidates) {
+      await eventsService.importLegacyEvent(activeGroupId, event);
+    }
+    showToast(`${candidates.length} evento(s) local(is) importado(s).`);
+  }
+
+  function disableApplication(message) {
+    showError('#app-error', message);
+    ['#event-date', '#add-product', '#open-sale-dialog', '#add-sale-line', '#save-sale', '#complete-event', '#import-file', '#export-event-data']
+      .forEach(selector => {
+        const control = $(selector);
+        if (control) control.disabled = true;
+      });
+  }
+
+  async function initialize() {
     if (!domain || !storage) {
-      showError('#app-error', 'A Gestão de Eventos não pode ser carregada: os módulos de eventos não foram encontrados.');
-      ['#event-date', '#add-product', '#open-sale-dialog', '#add-sale-line', '#save-sale', '#complete-event', '#import-file', '#export-event-data']
-        .forEach(selector => { $(selector).disabled = true; });
+      disableApplication('A Gestão de Eventos não pode ser carregada: os módulos de eventos não foram encontrados.');
       return;
     }
     try {
-      const loaded = storage.load() || { current: null, history: [] };
-      const needsInitialSave = !loaded.current;
-      state = loaded;
+      const access = global.PixelsArtStudioAccess;
+      if (!access || !access.groupId) throw new Error('A sessão autenticada e o grupo não estão disponíveis.');
+      activeGroupId = access.groupId;
+      canEdit = access.role === 'owner';
+      eventsService = createEventsService(supabase);
+
+      let localState = null;
+      let migrationReadError = '';
+      try {
+        if (storage.hasStoredState()) localState = storage.load();
+      } catch (error) {
+        migrationReadError = `Não foi possível validar os dados locais para migração: ${error.message}`;
+      }
+
+      let remoteState = await eventsService.load(activeGroupId);
+      let migrationError = '';
+      if (localState && canEdit) {
+        try {
+          await migrateLocalEvents(localState, remoteState);
+        } catch (error) {
+          migrationError = `A migração local não foi concluída: ${error.message}. Os dados locais foram preservados.`;
+        }
+      } else if (localState && !canEdit) {
+        migrationError = 'Há dados locais neste navegador; somente o proprietário do grupo pode migrá-los.';
+      }
+      remoteState = await eventsService.load(activeGroupId);
+
+      if (!remoteState.current && canEdit) {
+        await eventsService.createCurrentEvent(activeGroupId);
+        remoteState = await eventsService.load(activeGroupId);
+      }
+      state = remoteState;
+      currentIsRemote = Boolean(state.current);
       if (!state.current) state.current = domain.createEvent();
       if (!Array.isArray(state.history)) state.history = [];
-      state.history = state.history.filter(isCompleted)
-        .sort((a, b) => new Date(b.concluidoEm || 0) - new Date(a.concluidoEm || 0)).slice(0, 2);
+
       bindProductDialog();
       bindSales();
       bindDate();
@@ -680,13 +830,20 @@
       bindImport();
       bindExport();
       renderAll();
-      if (needsInitialSave) saveState();
+      if (!canEdit) {
+        $('#event-status').textContent = currentIsRemote
+          ? 'Consulta · somente leitura'
+          : 'Aguardando evento do proprietário';
+      }
+      if (migrationReadError) showError('#app-error', migrationReadError);
+      else if (migrationError) showError('#app-error', migrationError);
+      else if (!currentIsRemote) {
+        showError('#app-error', 'Ainda não há evento em andamento para este grupo. Um proprietário poderá criá-lo.');
+      }
     } catch (error) {
-      showError('#app-error', `Não foi possível carregar os eventos: ${error.message || 'erro nos dados salvos.'}`);
-      ['#event-date', '#add-product', '#open-sale-dialog', '#add-sale-line', '#save-sale', '#complete-event', '#import-file', '#export-event-data']
-        .forEach(selector => { $(selector).disabled = true; });
+      disableApplication(`Não foi possível carregar os eventos compartilhados: ${error.message || 'erro de conexão.'}`);
     }
   }
 
-  initialize();
+  void initialize();
 })(window);

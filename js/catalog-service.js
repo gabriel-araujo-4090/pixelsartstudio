@@ -12,7 +12,7 @@ export function createCatalogService(supabase) {
       _version: row.version || 1,
       nome: row.name,
       precoUnitario: Number(row.unit_price),
-      categoria,
+      categoria: category,
       ativo: row.active
     };
   }

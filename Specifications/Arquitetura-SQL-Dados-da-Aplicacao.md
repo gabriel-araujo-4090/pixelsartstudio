@@ -94,7 +94,7 @@ Representa cada evento em andamento ou concluído.
 
 Restrições de estado: evento concluído precisa de `event_date` e `completed_at`; evento em andamento não tem `completed_at`. Deve haver no máximo um evento em andamento por grupo. A tela cria ou carrega o evento atual automaticamente.
 
-O banco administra a limpeza e a retenção de eventos. A aplicação não limita o histórico, não apaga eventos e apresenta todos os registros concluídos retornados pelo banco, ordenados por `completed_at` decrescente. Esta arquitetura não define a periodicidade nem as regras operacionais da limpeza.
+Todos os eventos concluídos são retidos e apresentados pela aplicação, ordenados por `completed_at` decrescente. A aplicação não limita o histórico nem apaga eventos automaticamente.
 
 ### 3.5. `event_products`
 
@@ -205,6 +205,8 @@ O registro de uma venda deve ocorrer em uma única operação transacional do ba
 A aplicação não pode inserir a venda e reduzir estoque em solicitações independentes.
 
 A conclusão do evento valida data e estado atual. Depois de concluído, o evento, seus produtos e suas vendas tornam-se somente leitura para a aplicação.
+
+Para a migração idempotente do `localStorage`, o schema publicado recebe `legacy_id` opcional em `events` e `event_products`. `event_sales` recebe `request_id` e `request_payload` para que uma repetição causada por falha de rede não registre a mesma venda duas vezes.
 
 ## 8. Concorrência e sincronização do catálogo
 

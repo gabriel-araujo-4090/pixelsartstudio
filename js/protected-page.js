@@ -19,6 +19,7 @@ function loadScript(source) {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = new URL(source, document.baseURI).href;
+    if (source === "events-app.js") script.type = "module";
     script.onload = resolve;
     script.onerror = () => reject(new Error(`Não foi possível carregar ${source}.`));
     document.body.append(script);

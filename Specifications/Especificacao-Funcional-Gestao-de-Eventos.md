@@ -224,8 +224,6 @@ Em vendas exportadas, `precoUnitario` é o valor efetivamente cobrado e `precoUn
 
 ## 6. Persistência e privacidade
 
-**Estado atual:** os dados do evento em andamento e do histórico são armazenados no `localStorage` do navegador e da origem atual.
+**Persistência online:** eventos, estoque e vendas são armazenados nas tabelas relacionais do Supabase e compartilhados por `group_id`. Proprietários podem alterar; membros podem consultar. O registro de venda usa uma RPC transacional para gravar snapshots e reduzir o estoque atomicamente. O histórico remoto apresenta todos os eventos concluídos, sem a limitação local de dois.
 
-**Próxima etapa planejada, ainda não implementada:** substituir essa persistência por armazenamento remoto associado ao `group_id`, compartilhado entre os membros autorizados do mesmo grupo. A aplicação deverá apresentar todos os eventos retornados pelo banco e não deverá limitar nem excluir registros; limpeza e retenção são responsabilidade do banco. Não sincronizar o JSON bruto do evento como uma única linha.
-
-O banco deverá aplicar as permissões de domínio: `owner` pode consultar e alterar; `member` pode somente consultar. Manter importação/exportação CSV/JSON como operações de arquivo distintas da sincronização. A migração deverá preservar backups e não apagar o `localStorage` até que os dados remotos tenham sido verificados. Tabelas, campos, precisão, relações, permissões e operação transacional estão descritos em [Arquitetura SQL dos dados da aplicação](Arquitetura-SQL-Dados-da-Aplicacao.md).
+Os dados locais anteriores são mantidos no navegador. A tela apresenta uma prévia e exige confirmação antes de importar; conflitos com um evento remoto em andamento não substituem dados remotos. A migração SQL aditiva está em `supabase/migration_events_online.sql` e deve ser aplicada antes de publicar o frontend. A exportação/importação CSV/JSON continua sendo operação de arquivo, separada da sincronização. Tabelas, campos, precisão, relações, permissões e operação transacional estão descritos em [Arquitetura SQL dos dados da aplicação](Arquitetura-SQL-Dados-da-Aplicacao.md).

@@ -4,15 +4,15 @@
 
 ## 1. Objetivo e estado atual
 
-O objetivo final é substituir o `localStorage` como fonte ativa de dados de negócio por persistência autenticada no PostgreSQL, mantendo os dados compartilhados por `group_id`. A próxima etapa cobre materiais e embalagens; a Gestão de Eventos fica para uma etapa separada, embora seu modelo conceitual esteja descrito em [Arquitetura SQL dos dados da aplicação](Arquitetura-SQL-Dados-da-Aplicacao.md). Os arquivos de backup e exportação continuam disponíveis como cópias portáveis; não se deve apagar os dados locais automaticamente.
+O objetivo é substituir o `localStorage` como fonte ativa de dados de negócio por persistência autenticada no PostgreSQL, mantendo os dados compartilhados por `group_id`. Materiais, embalagens e Gestão de Eventos usam o Supabase; eventos devem ser habilitados pela migração aditiva `supabase/migration_events_online.sql` antes da publicação do frontend. Os arquivos de backup e exportação continuam disponíveis; os dados locais não são apagados automaticamente.
 
 **Já implementado:** login com contas existentes, sessão persistente, validação de exatamente uma associação em `group_members`, consultas somente de leitura às três tabelas de dados e redirecionamento das páginas protegidas quando não há sessão. A tela de login é `pages/login.html`. Cadastro público e criação/entrada em grupos pela interface não estão disponíveis.
 
-**Ainda local:** as ferramentas de preços e eventos leem e gravam suas chaves em `localStorage`. Elas ainda não fazem gravações remotas. A próxima etapa deve migrar e validar os dados existentes antes de tornar o servidor a fonte ativa, sem misturar estado remoto com um fallback local que aparente sincronização.
+**Migração de eventos:** a versão anterior armazenava eventos em `pixelsArtStudio.events.v1`. A tela online lê e grava no Supabase; se encontrar dados locais, apresenta prévia e pede confirmação. A cópia local permanece intacta. Eventos concluídos são retidos no servidor e exibidos sem limite de dois.
 
 O DDL abaixo é o esquema registrado no guia original, fornecido pelo responsável; ainda não foi comparado com o banco em produção. As políticas desse guia permitem que qualquer membro escreva, mas a decisão de destino é `owner` com leitura/escrita e `member` somente leitura. O login exige um único grupo por usuário. A hospedagem informada é GitLab Pages. A URL e a chave pública já estão configuradas no cliente; nenhuma chave administrativa pode ser usada no navegador.
 
-A migração de catálogo deve comparar dados locais e remotos antes de importar; em cada conflito, preservar o remoto por padrão, permitir substituir pelo local somente após confirmação, ou manter ambos apenas se não violar restrições. Atualizações simultâneas usarão controle otimista por `version`, sem reaplicar gravações conflitantes automaticamente. A sincronização Realtime deverá atualizar a interface quando outro dispositivo alterar materiais ou embalagens. Eventos e novas configurações de precificação continuam fora desta etapa.
+A migração de catálogo deve comparar dados locais e remotos antes de importar. Eventos locais também são importados somente após prévia e confirmação, sem substituir o evento remoto em andamento. Atualizações simultâneas do catálogo usam controle otimista por `version`. Vendas de eventos são registradas por RPC transacional, impedindo saldo negativo em operações concorrentes.
 
 Manter o funcionamento atual enquanto a integração é desenvolvida. Não declarar sucesso de gravação remota antes da confirmação do Supabase e não ocultar erros de autenticação, rede ou autorização.
 
@@ -33,8 +33,8 @@ O código efetivamente usa duas chaves. Não usar os nomes de chave sugeridos no
 
 | LocalStorage | Conteúdo atual | Destino remoto recomendado |
 |---|---|---|
-| `pixelsArtStudio.items.v1` | Array de `{ id, nome, precoUnitario, categoria, ativo }`; `categoria` é `MATERIAL` ou `EMBALAGEM`. Materiais e embalagens estão na **mesma** lista e os IDs locais são texto. | A próxima etapa divide por categoria e grava em `materials`/`packaging`, mantendo UUID como PK e adicionando `legacy_id` textual único por grupo após a verificação do schema publicado. |
-| `pixelsArtStudio.events.v1` | Objeto `{ current, history }`. `current` contém evento em andamento; `history` contém até dois eventos concluídos. Eventos, produtos, vendas e itens vendidos têm IDs textuais e estão aninhados. | Fora da próxima etapa por decisão do responsável. Definir tabelas e transação numa etapa posterior antes de migrar ou gravar eventos remotamente. |
+| `pixelsArtStudio.items.v1` | Array de `{ id, nome, precoUnitario, categoria, ativo }`; `categoria` é `MATERIAL` ou `EMBALAGEM`. Materiais e embalagens estão na **mesma** lista e os IDs locais são texto. | Dividido entre `materials`/`packaging`; mantém UUID como PK e usa `legacy_id` para reconhecer os registros locais importados. |
+| `pixelsArtStudio.events.v1` | Objeto `{ current, history }`. `current` contém evento em andamento; `history` contém até dois eventos concluídos. Eventos, produtos, vendas e itens vendidos têm IDs textuais e estão aninhados. | Importado para `events`, `event_products`, `event_sales` e `event_sale_items` por RPC, com `legacy_id` para idempotência e snapshots relacionais para vendas. |
 
 O formato detalhado dos eventos é validado por `js/events-storage.js`. O backup de materiais tem `version: 1` e uma lista `items`. A importação/exportação de estoque e vendas da Gestão de Eventos é outro formato, próprio da tela de eventos; não confundir esses arquivos.
 
@@ -67,9 +67,9 @@ Se `pixelsArtStudio.items.v1` não existir, o primeiro carregamento remoto deve 
 10. Manter exportações/backups e as chaves originais até validar a migração; após a confirmação, não continuar gravando no LocalStorage em paralelo.
 11. Não criar configurações de cálculo nem migrar eventos nesta etapa; as configurações atuais não são persistidas localmente.
 
-### Etapas posteriores — parâmetros de precificação e Gestão de Eventos
+### Etapa posterior — parâmetros de precificação
 
-Configurações ficam adiadas. Eventos também ficam adiados: para completar a migração depois, definir tabelas relacionais e RPC transacional para registrar venda e reduzir estoque atomicamente.
+Configurações de precificação continuam adiadas. Eventos usam as tabelas relacionais existentes e a RPC de vendas descrita em `supabase/migration_events_online.sql`.
 
 ## 5. Modelo remoto e migração do esquema
 
@@ -207,13 +207,13 @@ Usar a unicidade de `(group_id, legacy_id)` como garantia remota de idempotênci
 - A decisão mais recente inclui Realtime para `materials` e `packaging`: habilitar as tabelas na publicação, assinar o grupo ativo e atualizar/reconciliar a interface quando outro dispositivo alterar dados. Realtime complementa, mas não substitui, a verificação de `version`; evitar sobrescrever uma edição local pendente com evento remoto.
 - Estado de cache local, se introduzido, deve ser apresentado como cache e reconciliado com o servidor; não tratá-lo como sincronizado.
 
-## 9. Gestão de Eventos — requisitos obrigatórios para a migração completa
+## 9. Gestão de Eventos — persistência online
 
-O resumo do banco fornecido não informa tabelas ou RPCs de Gestão de Eventos. A [Arquitetura SQL dos dados da aplicação](Arquitetura-SQL-Dados-da-Aplicacao.md) registra um modelo conceitual para eventos, produtos, vendas e linhas, mas ele não é DDL instalado nem faz parte da próxima etapa. Preservar snapshots de nome, preço, subtotal e total da venda, mesmo após remover produto do estoque ou concluir evento.
+A inspeção do schema publicado confirmou as tabelas `events`, `event_products`, `event_sales` e `event_sale_items`, com as colunas e relações descritas em [Arquitetura SQL dos dados da aplicação](Arquitetura-SQL-Dados-da-Aplicacao.md). As políticas existentes permitem gravações de proprietário em eventos e produtos e leitura por grupo nas vendas; a migração aditiva adiciona as políticas de leitura ausentes, preserva as políticas necessárias e impede alterações de estoque após a conclusão.
 
-O registro remoto de uma venda deve ser atômico: validar quantidades contra saldos atuais e reduzir estoque na mesma transação que grava venda e linhas. Não confiar em leitura-gravação separadas no cliente, pois dois dispositivos poderiam vender o mesmo saldo. Implementar operação transacional/RPC com autorização do membro do grupo e testar concorrência.
+A gravação de venda usa `pixelsart_register_event_sale`, que bloqueia o evento e os produtos, valida saldo/preço e grava a venda, seus snapshots e a redução de estoque na mesma transação. Um identificador de requisição evita duplicar a venda após uma resposta de rede perdida. A substituição do estoque também é transacional.
 
-Manter limite de dois eventos concluídos somente se essa regra continuar sendo requisito de produto após a migração; não apagar eventos sem confirmar retenção e política de backup. Conclusão e gravação da venda devem ser operações explícitas, testadas e auditáveis.
+Todos os eventos concluídos são retidos e exibidos. A migração local é idempotente, exige prévia/confirmação e preserva a chave local. Se já houver um evento remoto em andamento, o evento local em andamento não o substitui e permanece no navegador. Aplicar `supabase/migration_events_online.sql` antes de publicar o frontend.
 
 ## 10. Implantação e segredos
 
@@ -241,7 +241,10 @@ Manter limite de dois eventos concluídos somente se essa regra continuar sendo 
 - [ ] Sessão persistente só carrega dados do grupo obtido por associação autenticada.
 - [ ] Materiais e embalagens são lidos e gravados remotamente; gravações mostram sucesso somente após confirmação do banco.
 - [ ] Migração de itens é revisável e idempotente; remoto é preservado por padrão, sobrescrita local exige confirmação e manter ambos respeita unicidade.
-- [ ] Eventos permanecem locais até etapa posterior; não são sobrescritos nem tratados como sincronizados.
+- [ ] Eventos, produtos e vendas carregam do grupo autenticado; owner grava e member somente lê.
+- [ ] Venda registra snapshots, total e redução de estoque atomicamente, inclusive sob requisições concorrentes.
+- [ ] Migração de eventos locais exige confirmação, é idempotente e não apaga a cópia do navegador.
+- [ ] Histórico remoto mantém todos os eventos concluídos; estoque/vendas exportados preservam snapshots.
 - [ ] Falhas de rede/autorização não retornam dados locais como se fossem atuais/sincronizados.
 - [ ] Atualização com versão obsoleta produz conflito explícito sem sobrescrita silenciosa; recarga busca a versão remota.
 - [ ] Realtime atualiza materiais e embalagens quando alterados em outro dispositivo, sem perder edições pendentes locais.

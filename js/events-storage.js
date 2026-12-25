@@ -178,6 +178,10 @@
     };
   }
 
+  function hasStoredState() {
+    return getStorage().getItem(STORAGE_KEY) !== null;
+  }
+
   function load() {
     const storage = getStorage();
     let stored;
@@ -186,6 +190,7 @@
     } catch (error) {
       fail(`Não foi possível ler os eventos salvos: ${error.message}`);
     }
+
     if (stored === null) return { current: newEvent(), history: [] };
     let parsed;
     try {
@@ -201,17 +206,5 @@
     return JSON.parse(JSON.stringify(parsed));
   }
 
-  function save(state) {
-    validateState(state);
-    const serialized = JSON.stringify(state);
-    try {
-      getStorage().setItem(STORAGE_KEY, serialized);
-    } catch (error) {
-      if (error instanceof Error && error.message.indexOf("armazenamento local") >= 0) throw error;
-      fail(`Não foi possível salvar os eventos: ${error.message}`);
-    }
-    return JSON.parse(serialized);
-  }
-
-  global.PixelsArtStudioEventsStorage = { load, save };
+  global.PixelsArtStudioEventsStorage = { load, hasStoredState };
 })(window);

@@ -150,6 +150,9 @@
       const unitPrice = own(item, "precoUnitario")
         ? requirePrice(item.precoUnitario, `O preço do item ${index + 1}`)
         : requirePrice(product.precoUnitario, `O preço de "${product.nome}"`);
+      if (unitPrice > product.precoUnitario) {
+        fail(`O preço da venda de "${product.nome}" não pode superar o preço unitário.`);
+      }
       const key = `${item.produtoId}\u0000${unitPrice}`;
       const grouped = groupedItems.get(key) || { product, quantity: 0, unitPrice };
       grouped.quantity += quantity;
@@ -407,6 +410,9 @@
           itens: sale.itens.map((item) => ({
             nomeProduto: item.nomeProduto,
             quantidade: item.quantidade,
+            precoUnitarioOriginal: item.precoUnitarioOriginal === undefined
+              ? item.precoUnitario
+              : item.precoUnitarioOriginal,
             precoUnitario: item.precoUnitario,
             subtotal: item.subtotal,
           })),
@@ -429,7 +435,7 @@
           ].map(escapeCsv).join(";"));
         });
       } else {
-        lines.push("idVenda;dataHora;nomeProduto;quantidade;precoUnitario;subtotal");
+        lines.push("idVenda;dataHora;nomeProduto;quantidade;precoUnitarioOriginal;precoUnitario;subtotal");
         event.vendas.forEach((sale) => {
           sale.itens.forEach((item) => {
             lines.push([
@@ -437,6 +443,9 @@
               sale.dataHora,
               item.nomeProduto,
               item.quantidade,
+              csvPrice(item.precoUnitarioOriginal === undefined
+                ? item.precoUnitario
+                : item.precoUnitarioOriginal),
               csvPrice(item.precoUnitario),
               csvPrice(item.subtotal),
             ].map(escapeCsv).join(";"));
