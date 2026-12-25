@@ -28,7 +28,9 @@ function loadScript(source) {
 async function initializeProtectedPage() {
   try {
     const { requireAuthenticatedSession } = await import("./auth-guard.js");
-    if (!await requireAuthenticatedSession()) return;
+    const access = await requireAuthenticatedSession();
+    if (!access) return;
+    window.PixelsArtStudioAccess = access;
 
     const pageScripts = scriptsByPage[document.body.dataset.page];
     if (!pageScripts) throw new Error("A página solicitada não está configurada.");

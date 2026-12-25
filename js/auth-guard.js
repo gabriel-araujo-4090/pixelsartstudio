@@ -23,7 +23,23 @@ export async function requireAuthenticatedSession() {
       redirectToLogin();
       return false;
     }
-    return true;
+    const membership = await supabase
+      .from("group_members")
+      .select("group_id, role")
+      .eq("user_id", data.session.user.id);
+    if (membership.error) {
+      redirectToLogin(`Não foi possível validar a associação ao grupo: ${membership.error.message}`);
+      return false;
+    }
+    if (!membership.data || membership.data.length !== 1) {
+      redirectToLogin("A conta precisa possuir exatamente uma associação a um grupo.");
+      return false;
+    }
+    return {
+      session: data.session,
+      groupId: membership.data[0].group_id,
+      role: membership.data[0].role
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     redirectToLogin(`Não foi possível validar a sessão: ${message}`);

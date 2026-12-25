@@ -80,14 +80,7 @@ function readStoredItems(storage) {
 
 function loadItems() {
   const storage = getStorage();
-  const storedItems = readStoredItems(storage);
-  if (storedItems !== null) {
-    return storedItems;
-  }
-
-  const initialItems = validateItems(DEFAULT_ITEMS);
-  storage.setItem(STORAGE_KEY, JSON.stringify(initialItems));
-  return initialItems;
+  return readStoredItems(storage);
 }
 
 function saveItems(items) {
@@ -120,6 +113,22 @@ function importBackup(json) {
   return validatedItems;
 }
 
+function parseBackup(json) {
+  let backup = json;
+  if (typeof json === "string") {
+    try {
+      backup = JSON.parse(json);
+    } catch (error) {
+      throw new Error(`O backup contém JSON inválido: ${error.message}`);
+    }
+  }
+  if (!backup || typeof backup !== "object" || Array.isArray(backup) ||
+      backup.version !== 1 || !Array.isArray(backup.items)) {
+    throw new Error("O backup deve conter uma versão válida e uma lista de itens.");
+  }
+  return validateItems(backup.items);
+}
+
 function resetItems() {
   return saveItems(DEFAULT_ITEMS);
 }
@@ -129,6 +138,7 @@ global.PixelsArtStudioStorage = {
   saveItems,
   exportBackup,
   importBackup,
+  parseBackup,
   resetItems,
 };
 })(window);

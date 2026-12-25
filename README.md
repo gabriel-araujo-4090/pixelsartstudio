@@ -1,7 +1,7 @@
 # Pixel's Art Studio
 
-Aplicação estática, sem backend próprio. As ferramentas continuam usando `localStorage`; a página `pages/login.html` valida a conta e o grupo, mantém a sessão entre páginas e recarregamentos, e as páginas da aplicação redirecionam para o login quando não há sessão.
-Cadastros salvos por uma versão anterior são atualizados automaticamente, sem apagar os dados.
+Aplicação estática, sem backend próprio. Materiais e embalagens são persistidos no Supabase; a página `pages/login.html` valida a conta e o grupo, mantém a sessão entre páginas e recarregamentos, e as páginas da aplicação redirecionam para o login quando não há sessão.
+Os dados locais são mantidos apenas como backup/migração e não são mais a fonte ativa.
 
 ## Páginas
 
@@ -16,4 +16,4 @@ Cadastros salvos por uma versão anterior são atualizados automaticamente, sem 
 
 Sirva esta pasta com qualquer servidor HTTP estático local (por exemplo, a extensão Live Server do VS Code) e abra o endereço local indicado, normalmente `http://127.0.0.1:5500`. O endereço HTTP local é recomendado para que o armazenamento do navegador permaneça consistente entre navegadores.
 
-Para mover os cadastros entre navegadores, use a exportação e importação de backup JSON na área **Materiais e preços**. O login não altera os cadastros; as ferramentas ainda usam dados locais. A futura migração da persistência está descrita em [Specifications/Plano-de-Implementacao-Supabase.md](Specifications/Plano-de-Implementacao-Supabase.md).
+Para mover os cadastros entre navegadores, use a exportação e importação de backup JSON na área **Materiais e preços**. O login valida o usuário e o grupo; materiais e embalagens são carregados e gravados no Supabase. A migração e o SQL versionado estão descritos em [Specifications/Plano-de-Implementacao-Supabase.md](Specifications/Plano-de-Implementacao-Supabase.md) e em [supabase/migration_2026_12_25_catalog.sql](supabase/migration_2026_12_25_catalog.sql).

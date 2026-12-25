@@ -1,6 +1,11 @@
 (function (global) {
 const { calculateKeychain, calculatePackaging } = global.PixelsArtStudioDomain;
-const { loadItems, saveItems, exportBackup, importBackup, resetItems } = global.PixelsArtStudioStorage;
+const {
+  loadItems,
+  exportBackup,
+  importBackup,
+  parseBackup
+} = global.PixelsArtStudioStorage;
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const unitMoney = new Intl.NumberFormat('pt-BR', {
@@ -18,6 +23,9 @@ let packagingRows = [];
 let adminCategory = 'MATERIAL';
 let editingId = null;
 let toastTimer;
+let catalogService = null;
+let activeGroupId = null;
+let activeRole = null;
 
 const keychainContainer = $('#keychain-rows');
 const packagingContainer = $('#packaging-rows');
@@ -258,8 +266,26 @@ function renderAdmin() {
     edit.type = 'button';
     edit.className = 'edit-button';
     edit.textContent = 'Editar';
+    edit.disabled = activeRole !== 'owner';
     edit.addEventListener('click', () => openItemDialog(item));
-    row.append(name, price, status, edit);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'edit-button';
+    remove.textContent = 'Excluir';
+    remove.disabled = activeRole !== 'owner';
+    remove.addEventListener('click', async () => {
+      if (!confirm(`Excluir "${item.nome}"? Esta ação será confirmada pelo servidor.`)) return;
+      try {
+        await catalogService.remove(item);
+        items = await catalogService.load(activeGroupId);
+        renderAdmin();
+        refreshCalculators();
+        showToast('Item excluído.');
+      } catch (error) {
+        showError('#admin-error', error.message || 'Não foi possível excluir o item.');
+      }
+    });
+    row.append(name, price, status, edit, remove);
     adminList.append(row);
   });
 }
@@ -281,10 +307,18 @@ function refreshCalculators() {
   }
 }
 
-function persistItems(nextItems, successMessage) {
+async function persistItems(nextItems, successMessage) {
   try {
-    saveItems(nextItems);
-    items = nextItems;
+    if (activeRole !== 'owner') throw new Error('Somente o proprietário pode alterar o catálogo.');
+    const current = editingId ? items.find(item => item.id === editingId) : null;
+    if (current) {
+      const next = nextItems.find(item => item.id === editingId);
+      await catalogService.update({ ...current, nome: next.nome, precoUnitario: next.precoUnitario, ativo: next.ativo });
+    } else {
+      const next = nextItems.find(item => !items.some(currentItem => currentItem.id === item.id));
+      await catalogService.create(activeGroupId, next);
+    }
+    items = await catalogService.load(activeGroupId);
     renderAdmin();
     refreshCalculators();
     showError('#admin-error', '');
@@ -364,6 +398,9 @@ function initPackagingPage() {
 
 function initMaterialsPage() {
   if (!adminList) return;
+  if (activeRole !== 'owner') {
+    $('#add-item').disabled = true;
+  }
   $$('.tab').forEach(tab => tab.addEventListener('click', () => {
     adminCategory = tab.dataset.category;
     $$('.tab').forEach(other => {
@@ -388,7 +425,7 @@ function initMaterialsPage() {
       closeItemDialog();
     }
   });
-  $('#item-form').addEventListener('submit', event => {
+  $('#item-form').addEventListener('submit', async event => {
     event.preventDefault();
     const name = $('#item-name').value.trim();
     const price = Number($('#item-price').value);
@@ -410,11 +447,11 @@ function initMaterialsPage() {
         ativo: $('#item-active').checked
       }];
     }
-    if (persistItems(nextItems, editingId ? 'Item atualizado.' : 'Item cadastrado.')) closeItemDialog();
+    if (await persistItems(nextItems, editingId ? 'Item atualizado.' : 'Item cadastrado.')) closeItemDialog();
   });
   $('#export-backup').addEventListener('click', () => {
     try {
-      const file = new Blob([exportBackup()], { type: 'application/json' });
+      const file = new Blob([JSON.stringify({ version: 1, items }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
@@ -429,12 +466,21 @@ function initMaterialsPage() {
   $('#import-backup').addEventListener('change', async event => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!confirm('Importar este arquivo substituirá os cadastros atuais. Deseja continuar?')) {
+    if (!confirm('Importar este arquivo adicionará ou atualizará cadastros remotos no grupo atual. Os registros existentes serão preservados por padrão. Deseja continuar?')) {
       event.target.value = '';
       return;
     }
     try {
-      items = importBackup(await file.text());
+      const backupItems = parseBackup(await file.text());
+      if (activeRole !== 'owner') throw new Error('Somente o proprietário pode importar cadastros.');
+      const byCategoryAndId = new Map(items.map(item => [`${item.categoria}:${item.id}`, item]));
+      for (const imported of backupItems) {
+        const key = `${imported.categoria}:${imported.id}`;
+        if (!byCategoryAndId.has(key)) {
+          await catalogService.create(activeGroupId, imported);
+        }
+      }
+      items = await catalogService.load(activeGroupId);
       renderAdmin();
       refreshCalculators();
       showError('#admin-error', '');
@@ -446,30 +492,60 @@ function initMaterialsPage() {
     }
   });
   $('#reset-data').addEventListener('click', () => {
-    if (!confirm('Restaurar os cadastros iniciais? Esta ação substituirá os dados atuais.')) return;
-    try {
-      items = resetItems();
-      renderAdmin();
-      refreshCalculators();
-      showError('#admin-error', '');
-      showToast('Cadastros iniciais restaurados.');
-    } catch (error) {
-      showError('#admin-error', error.message || 'Não foi possível restaurar os dados.');
-    }
+    showError('#admin-error', 'A restauração de dados locais foi desativada. Use um backup ou altere os cadastros remotos.');
   });
   renderAdmin();
 }
 
-try {
-  items = loadItems();
+async function initializeRemoteCatalog() {
+  try {
+    const access = global.PixelsArtStudioAccess;
+    if (!access) throw new Error('A sessão autenticada não está disponível.');
+    activeGroupId = access.groupId;
+    activeRole = access.role;
+
+    const supabaseUrl = new URL('./supabase.js', document.currentScript.src).href;
+    const catalogUrl = new URL('./catalog-service.js', document.currentScript.src).href;
+    const [{ supabase }, catalogModule] = await Promise.all([
+      import(supabaseUrl),
+      import(catalogUrl)
+    ]);
+    catalogService = catalogModule.createCatalogService(supabase);
+    items = await catalogService.load(activeGroupId);
+
+    const localItems = loadItems();
+    if (items.length === 0 && localItems && localItems.length > 0 && activeRole === 'owner') {
+      if (confirm(`Encontrados ${localItems.length} itens locais. Importar este catálogo para o grupo compartilhado?`)) {
+        for (const imported of localItems) {
+          await catalogService.create(activeGroupId, imported);
+        }
+        items = await catalogService.load(activeGroupId);
+        showToast('Catálogo local importado.');
+      }
+    }
+
+    catalogService.subscribe(activeGroupId, async () => {
+      try {
+        items = await catalogService.load(activeGroupId);
+        renderAdmin();
+        refreshCalculators();
+      } catch (error) {
+        showError('#app-error', `Não foi possível reconciliar alterações remotas: ${error.message}`);
+      }
+    });
+  } catch (error) {
+    showError('#app-error', `Não foi possível carregar o catálogo remoto: ${error.message || 'erro de conexão.'}`);
+    ['#add-material', '#add-packaging', '#add-item'].forEach(selector => {
+      const button = $(selector);
+      if (button) button.disabled = true;
+    });
+    return;
+  }
+
   initKeychainPage();
   initPackagingPage();
   initMaterialsPage();
-} catch (error) {
-  showError('#app-error', `Não foi possível carregar os cadastros: ${error.message || 'erro de armazenamento local.'}`);
-  ['#add-material', '#add-packaging', '#add-item'].forEach(selector => {
-    const button = $(selector);
-    if (button) button.disabled = true;
-  });
 }
+
+void initializeRemoteCatalog();
 })(window);
