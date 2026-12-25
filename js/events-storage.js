@@ -206,5 +206,32 @@
     return JSON.parse(JSON.stringify(parsed));
   }
 
-  global.PixelsArtStudioEventsStorage = { load, hasStoredState };
+  function save(state) {
+    const validatedState = validateState(state);
+    try {
+      getStorage().setItem(STORAGE_KEY, JSON.stringify(validatedState));
+    } catch (error) {
+      fail(`Não foi possível restaurar os eventos no armazenamento local: ${error.message}`);
+    }
+    return JSON.parse(JSON.stringify(validatedState));
+  }
+
+  function parseBackup(json) {
+    let backup = json;
+    if (typeof json === "string") {
+      try {
+        backup = JSON.parse(json.replace(/^\uFEFF/, ""));
+      } catch (error) {
+        fail(`O backup de eventos contém JSON inválido: ${error.message}`);
+      }
+    }
+    if (!backup || typeof backup !== "object" || Array.isArray(backup) ||
+        backup.version !== 1 || Object.keys(backup).length !== 2 ||
+        !Object.prototype.hasOwnProperty.call(backup, "state")) {
+      fail("O backup de eventos não possui uma versão ou estrutura válida.");
+    }
+    return JSON.parse(JSON.stringify(validateState(backup.state)));
+  }
+
+  global.PixelsArtStudioEventsStorage = { load, hasStoredState, save, parseBackup };
 })(window);

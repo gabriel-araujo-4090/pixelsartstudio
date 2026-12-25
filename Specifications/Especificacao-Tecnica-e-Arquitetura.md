@@ -169,6 +169,8 @@ Ao navegar entre as ferramentas, os dados deverão permanecer disponíveis.
 
 ### 8.5. Backup e restauração
 
+**-hotfix- temporário; remover após a recuperação/migração dos dados locais:** Disponibilizar em todas as telas um botão no topo para exportar em JSON somente os dados locais da aplicação (`pixelsArtStudio.items.v1` e `pixelsArtStudio.events.v1`) e uma opção de restauração local. Validar o arquivo e pedir confirmação antes de substituir as chaves presentes nele. Essa operação não deverá exportar credenciais/tokens nem alterar dados compartilhados no Supabase.
+
 No módulo de cadastro e manutenção de preços, disponibilizar:
 
 - Exportar cadastros para arquivo JSON.

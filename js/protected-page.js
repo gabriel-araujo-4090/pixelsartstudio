@@ -3,7 +3,7 @@ const scriptsByPage = {
   chaveiros: ["domain.js", "storage.js", "app.js"],
   embalagens: ["domain.js", "storage.js", "app.js"],
   materiais: ["domain.js", "storage.js", "app.js"],
-  eventos: ["events-domain.js", "events-storage.js", "events-app.js"]
+  eventos: ["domain.js", "storage.js", "events-domain.js", "events-storage.js", "events-app.js"]
 };
 
 function showPageError(message) {
@@ -40,6 +40,11 @@ async function initializeProtectedPage() {
     for (const script of pageScripts) {
       await loadScript(`${scriptDirectory}${script}`);
     }
+    if (document.body.dataset.page !== "eventos") {
+      await loadScript(`${scriptDirectory}events-domain.js`);
+      await loadScript(`${scriptDirectory}events-storage.js`);
+    }
+    await loadScript(`${scriptDirectory}browser-data-backup.js`);
 
     document.documentElement.classList.remove("auth-pending");
   } catch (error) {

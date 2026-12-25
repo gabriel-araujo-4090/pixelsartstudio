@@ -120,6 +120,8 @@ A aplicação será considerada funcional quando atender aos seguintes critério
 - [ ] Não sobrescrever dados existentes na inicialização.
 - [ ] Permitir exportar e importar backup.
 - [ ] Incluir evento em andamento e eventos concluídos retidos no backup geral.
+- [ ] Em todas as telas, exportar para JSON somente as chaves locais de negócio e restaurá-las apenas no navegador após validação e confirmação.
+- [ ] Confirmar que importar o backup local não altera dados do Supabase nem inclui tokens de autenticação.
 - [ ] Permitir restaurar os dados iniciais.
 
 ### Compatibilidade
