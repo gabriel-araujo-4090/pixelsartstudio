@@ -12,7 +12,7 @@ O objetivo é substituir o `localStorage` como fonte ativa de dados de negócio 
 
 O DDL abaixo é o esquema registrado no guia original, fornecido pelo responsável; ainda não foi comparado com o banco em produção. As políticas desse guia permitem que qualquer membro escreva, mas a decisão de destino é `owner` com leitura/escrita e `member` somente leitura. O login exige um único grupo por usuário. A hospedagem informada é GitLab Pages. A URL e a chave pública já estão configuradas no cliente; nenhuma chave administrativa pode ser usada no navegador.
 
-A migração de catálogo deve comparar dados locais e remotos antes de importar. Eventos locais também são importados somente após prévia e confirmação, sem substituir o evento remoto em andamento. Atualizações simultâneas do catálogo usam controle otimista por `version`. Vendas de eventos são registradas por RPC transacional, impedindo saldo negativo em operações concorrentes.
+A migração de catálogo deve comparar dados locais e remotos antes de importar. Eventos locais também são importados somente após prévia e confirmação; um evento remoto em andamento só pode ser substituído se estiver completamente vazio, sem data, estoque ou vendas. Atualizações simultâneas do catálogo usam controle otimista por `version`. Vendas de eventos são registradas por RPC transacional, impedindo saldo negativo em operações concorrentes.
 
 Manter o funcionamento atual enquanto a integração é desenvolvida. Não declarar sucesso de gravação remota antes da confirmação do Supabase e não ocultar erros de autenticação, rede ou autorização.
 
@@ -213,7 +213,7 @@ A inspeção do schema publicado confirmou as tabelas `events`, `event_products`
 
 A gravação de venda usa `pixelsart_register_event_sale`, que bloqueia o evento e os produtos, valida saldo/preço e grava a venda, seus snapshots e a redução de estoque na mesma transação. Um identificador de requisição evita duplicar a venda após uma resposta de rede perdida. A substituição do estoque também é transacional.
 
-Todos os eventos concluídos são retidos e exibidos. A migração local é idempotente, exige prévia/confirmação e preserva a chave local. Se já houver um evento remoto em andamento, o evento local em andamento não o substitui e permanece no navegador. Aplicar `supabase/migration_events_online.sql` antes de publicar o frontend.
+Todos os eventos concluídos são retidos e exibidos. A migração local é idempotente, exige prévia/confirmação e preserva a chave local. Se já houver um evento remoto em andamento com data, estoque ou vendas, o evento local permanece no navegador; um placeholder remoto totalmente vazio pode ser substituído pelo evento local. Reaplicar a função atualizada em `supabase/migration_events_online.sql` antes de publicar o frontend.
 
 ## 10. Implantação e segredos
 

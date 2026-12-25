@@ -450,6 +450,7 @@ as $$
 declare
   v_legacy_id text;
   v_existing_id uuid;
+  v_existing_date date;
   v_event_id uuid;
   v_completed boolean;
   v_event_date date;
@@ -494,11 +495,29 @@ begin
   if v_completed and (v_event_date is null or v_completed_at is null) then
     raise exception 'Completed legacy events need a date and completion time';
   end if;
-  if not v_completed and exists (
-    select 1 from public.events e
+  if not v_completed then
+    select e.id, e.event_date
+      into v_existing_id, v_existing_date
+    from public.events e
     where e.group_id = p_group_id and e.status = 'in_progress'
-  ) then
-    raise exception 'A remote in-progress event already exists; the local event was not imported';
+    for update;
+
+    if v_existing_id is not null then
+      if v_existing_date is not null
+         or exists (
+           select 1 from public.event_products ep
+           where ep.group_id = p_group_id and ep.event_id = v_existing_id
+         )
+         or exists (
+           select 1 from public.event_sales s
+           where s.group_id = p_group_id and s.event_id = v_existing_id
+         ) then
+        raise exception 'A remote in-progress event already contains data; the local event was not imported';
+      end if;
+
+      delete from public.events e
+      where e.group_id = p_group_id and e.id = v_existing_id;
+    end if;
   end if;
 
   insert into public.events (group_id, event_date, status, completed_at, legacy_id)

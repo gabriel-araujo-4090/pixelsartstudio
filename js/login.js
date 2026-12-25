@@ -62,6 +62,7 @@ function clearPrivateState(
   activeAccessToken = null;
   activeUser = null;
   activeGroupId = null;
+  window.PixelsArtStudioAccess = null;
   loginSection.hidden = false;
   appSection.hidden = true;
   userInfo.textContent = "";
@@ -194,6 +195,10 @@ async function validateSession(session) {
   }
 
   activeGroupId = memberships[0].group_id;
+  window.PixelsArtStudioAccess = {
+    groupId: activeGroupId,
+    role: memberships[0].role
+  };
   userInfo.textContent = `Usuário: ${session.user.email || session.user.id} | Grupo: ${activeGroupId}`;
   loginSection.hidden = true;
   appSection.hidden = false;

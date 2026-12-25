@@ -169,7 +169,7 @@ Ao navegar entre as ferramentas, os dados deverão permanecer disponíveis.
 
 ### 8.5. Backup e restauração
 
-**-hotfix- temporário; remover após a recuperação/migração dos dados locais:** Disponibilizar em todas as telas um botão no topo para exportar em JSON somente os dados locais da aplicação (`pixelsArtStudio.items.v1` e `pixelsArtStudio.events.v1`) e uma opção de restauração local. Validar o arquivo e pedir confirmação antes de substituir as chaves presentes nele. Essa operação não deverá exportar credenciais/tokens nem alterar dados compartilhados no Supabase.
+**-hotfix- temporário; remover após a recuperação/migração dos dados locais:** Disponibilizar em todas as telas ações para exportar em JSON somente os dados locais da aplicação (`pixelsArtStudio.items.v1` e `pixelsArtStudio.events.v1`), importar o backup e limpar esses dados. Validar o arquivo e pedir confirmação antes de restaurar as chaves locais presentes nele. A importação exige sessão autenticada de proprietária e migra ao Supabase os registros ausentes sem sobrescrever dados existentes; só substitui um evento remoto em andamento se estiver vazio. Sem sessão de proprietária, rejeitar sem alterar dados. A limpeza, também confirmada pelo usuário, remove apenas as duas chaves locais de negócio após exportação e verificação da migração; não remove credenciais/tokens nem altera o Supabase. Aplicar a função atualizada em `supabase/migration_events_online.sql` antes de publicar o frontend.
 
 No módulo de cadastro e manutenção de preços, disponibilizar:
 

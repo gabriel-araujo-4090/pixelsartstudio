@@ -5,6 +5,7 @@
   const catalogStorage = global.PixelsArtStudioStorage;
   const eventsStorage = global.PixelsArtStudioEventsStorage;
   const main = document.querySelector("main");
+  const scriptUrl = document.currentScript && document.currentScript.src;
 
   if (!catalogStorage || !eventsStorage || !main) {
     throw new Error("Não foi possível preparar o backup local do navegador.");
@@ -31,6 +32,11 @@
   importInput.setAttribute("aria-label", "Selecionar backup JSON do navegador");
   importLabel.append(importInput);
 
+  const clearButton = document.createElement("button");
+  clearButton.type = "button";
+  clearButton.className = "button button-danger";
+  clearButton.textContent = "Limpar Dados Locais";
+
   const error = document.createElement("p");
   error.className = "error-message";
   error.setAttribute("role", "alert");
@@ -41,7 +47,7 @@
   status.setAttribute("role", "status");
   status.hidden = true;
 
-  actions.append(exportButton, importLabel);
+  actions.append(exportButton, importLabel, clearButton);
   toolbar.append(actions, error, status);
   main.insertBefore(toolbar, main.firstElementChild);
 
@@ -128,6 +134,76 @@
     return { catalog, events };
   }
 
+  function hasEventData(event) {
+    return Boolean(event && (
+      event.data ||
+      (event.produtos && event.produtos.length) ||
+      (event.vendas && event.vendas.length)
+    ));
+  }
+
+  function isEmptyRemoteEvent(event) {
+    return Boolean(event && !event.data &&
+      !(event.produtos || []).length &&
+      !(event.vendas || []).length);
+  }
+
+  async function migrateBackupToRemote(data) {
+    const access = global.PixelsArtStudioAccess;
+    if (!access || !access.groupId) {
+      throw new Error("Entre e valide sua associação ao grupo antes de importar o backup.");
+    }
+    if (access.role !== "owner") {
+      throw new Error("Somente o proprietário do grupo pode migrar o backup para o Supabase.");
+    }
+
+    const [supabaseModule, catalogModule, eventsModule] = await Promise.all([
+      import(new URL("./supabase.js", scriptUrl).href),
+      import(new URL("./catalog-service.js", scriptUrl).href),
+      import(new URL("./events-service.js", scriptUrl).href)
+    ]);
+    const catalogService = catalogModule.createCatalogService(supabaseModule.supabase);
+    const eventsService = eventsModule.createEventsService(supabaseModule.supabase);
+    const result = { catalogCount: 0, eventCount: 0, skippedCurrent: false };
+
+    if (data.catalog !== null) {
+      const remoteItems = await catalogService.load(access.groupId);
+      const remoteItemIds = new Set(remoteItems.map(item => `${item.categoria}:${item.id}`));
+      for (const item of data.catalog) {
+        const key = `${item.categoria}:${item.id}`;
+        if (remoteItemIds.has(key)) continue;
+        await catalogService.create(access.groupId, item);
+        remoteItemIds.add(key);
+        result.catalogCount += 1;
+      }
+    }
+
+    if (data.events !== null) {
+      const remoteState = await eventsService.load(access.groupId);
+      const remoteLegacyIds = new Set([
+        remoteState.current && remoteState.current._legacyId,
+        ...(remoteState.history || []).map(event => event._legacyId)
+      ].filter(Boolean));
+      const localCompleted = (data.events.history || []).filter(event => event.concluido);
+      const pendingCompleted = localCompleted.filter(event => !remoteLegacyIds.has(event.id));
+      const localCurrent = hasEventData(data.events.current) ? data.events.current : null;
+      const currentAlreadyImported = localCurrent && remoteLegacyIds.has(localCurrent.id);
+      const pendingCurrent = localCurrent && !currentAlreadyImported ? localCurrent : null;
+      const importCurrent = pendingCurrent &&
+        (!remoteState.current || isEmptyRemoteEvent(remoteState.current));
+      result.skippedCurrent = Boolean(pendingCurrent && remoteState.current && !isEmptyRemoteEvent(remoteState.current));
+      const candidates = [...pendingCompleted, ...(importCurrent ? [pendingCurrent] : [])];
+
+      for (const event of candidates) {
+        await eventsService.importLegacyEvent(access.groupId, event);
+        remoteLegacyIds.add(event.id);
+        result.eventCount += 1;
+      }
+    }
+
+    return result;
+  }
+
   function restoreStorageValue(key, value) {
     if (value === null) global.localStorage.removeItem(key);
     else global.localStorage.setItem(key, value);
@@ -158,6 +234,34 @@
     }
   }
 
+  function clearLocalData() {
+    const previousCatalog = global.localStorage.getItem(catalogKey);
+    const previousEvents = global.localStorage.getItem(eventsKey);
+    if (previousCatalog === null && previousEvents === null) return false;
+
+    try {
+      global.localStorage.removeItem(catalogKey);
+      global.localStorage.removeItem(eventsKey);
+    } catch (error) {
+      const restoreErrors = [];
+      try {
+        restoreStorageValue(catalogKey, previousCatalog);
+      } catch (restoreError) {
+        restoreErrors.push(restoreError.message || String(restoreError));
+      }
+      try {
+        restoreStorageValue(eventsKey, previousEvents);
+      } catch (restoreError) {
+        restoreErrors.push(restoreError.message || String(restoreError));
+      }
+      if (restoreErrors.length) {
+        throw new Error(`Não foi possível concluir a limpeza: ${error.message || String(error)}. A restauração dos dados locais também falhou: ${restoreErrors.join("; ")}`);
+      }
+      throw error;
+    }
+    return true;
+  }
+
   exportButton.addEventListener("click", () => {
     reportError("");
     try {
@@ -165,6 +269,21 @@
       reportStatus("Backup JSON baixado. Nenhum dado compartilhado foi alterado.");
     } catch (error) {
       reportError(error.message || "Não foi possível exportar os dados locais.");
+    }
+  });
+
+  clearButton.addEventListener("click", () => {
+    reportError("");
+    if (!global.confirm("Esta ação removerá somente os dados locais de catálogo e eventos deste navegador. Não apaga o Supabase nem a sessão de login. Confirme que exportou o JSON e verificou a migração remota antes de continuar. Deseja limpar os dados locais?")) return;
+    try {
+      if (!clearLocalData()) {
+        reportStatus("Não há dados locais de catálogo ou eventos para remover.");
+        return;
+      }
+      reportStatus("Dados locais removidos. A sessão e os dados do Supabase foram mantidos. Atualizando a tela...");
+      global.setTimeout(() => global.location.reload(), 1500);
+    } catch (error) {
+      reportError(error.message || "Não foi possível limpar os dados locais.");
     }
   });
 
@@ -177,11 +296,35 @@
         throw new Error("Selecione um arquivo JSON de backup.");
       }
       const backup = parseBackup(await readFile(file));
-      if (!global.confirm("O backup será restaurado somente no armazenamento local deste navegador e substituirá os conjuntos de dados presentes no arquivo. O Supabase e os dados compartilhados não serão alterados. Deseja continuar?")) return;
-      restoreBackup(backup);
-      reportStatus("Backup restaurado somente neste navegador. Recarregue a tela para disponibilizar os dados locais.");
+      const access = global.PixelsArtStudioAccess;
+      if (!access || !access.groupId) {
+        throw new Error("Entre e valide sua associação ao grupo antes de importar. Nenhum dado foi alterado.");
+      }
+      if (access.role !== "owner") {
+        throw new Error("Somente o proprietário do grupo pode importar dados. Nenhum dado foi alterado.");
+      }
+      if (!global.confirm("O backup será restaurado neste navegador e migrado para o grupo no Supabase. Dados remotos existentes serão preservados; um evento remoto totalmente vazio poderá ser substituído pelo evento do backup. Itens e eventos já importados não serão duplicados. Deseja continuar?")) return;
+      try {
+        restoreBackup(backup);
+      } catch (error) {
+        reportError(`Não foi possível restaurar o backup local: ${error.message || String(error)}`);
+        return;
+      }
+      let migration;
+      try {
+        migration = await migrateBackupToRemote(backup);
+      } catch (error) {
+        reportError(`O backup foi restaurado localmente, mas a migração remota não foi concluída: ${error.message || String(error)}. O backup local foi preservado; importe novamente para tentar outra vez.`);
+        return;
+      }
+      const summary = `${migration.catalogCount} item(ns) de catálogo e ${migration.eventCount} evento(s) migrado(s) para o grupo.`;
+      const conflict = migration.skippedCurrent
+        ? " O evento local em andamento foi preservado neste navegador porque já existe um evento remoto com dados."
+        : "";
+      reportStatus(`${summary}${conflict} Atualizando a tela...`);
+      global.setTimeout(() => global.location.reload(), 1500);
     } catch (error) {
-      reportError(error.message || "Não foi possível importar o backup local.");
+      reportError(error.message || "Não foi possível importar o backup.");
     } finally {
       importInput.value = "";
     }

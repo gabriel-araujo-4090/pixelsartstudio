@@ -733,6 +733,12 @@ await (async function (global) {
     ));
   }
 
+  function isEmptyRemoteEvent(event) {
+    return Boolean(event && !event.data &&
+      !(event.produtos || []).length &&
+      !(event.vendas || []).length);
+  }
+
   async function migrateLocalEvents(localState, remoteState) {
     const remoteLegacyIds = new Set([
       remoteState.current && remoteState.current._legacyId,
@@ -745,8 +751,8 @@ await (async function (global) {
       : null;
     const currentAlreadyImported = localCurrent && remoteLegacyIds.has(localCurrent.id);
     const pendingCurrent = localCurrent && !currentAlreadyImported ? localCurrent : null;
-    const importCurrent = pendingCurrent && !remoteState.current;
-    const skippedCurrent = pendingCurrent && Boolean(remoteState.current);
+    const importCurrent = pendingCurrent && (!remoteState.current || isEmptyRemoteEvent(remoteState.current));
+    const skippedCurrent = pendingCurrent && Boolean(remoteState.current) && !isEmptyRemoteEvent(remoteState.current);
     const candidates = [...pendingCompleted, ...(importCurrent ? [pendingCurrent] : [])];
 
     if (!candidates.length) {

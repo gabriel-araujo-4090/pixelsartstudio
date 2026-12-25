@@ -120,8 +120,11 @@ A aplicação será considerada funcional quando atender aos seguintes critério
 - [ ] Não sobrescrever dados existentes na inicialização.
 - [ ] Permitir exportar e importar backup.
 - [ ] Incluir evento em andamento e eventos concluídos retidos no backup geral.
-- [ ] Em todas as telas, exportar para JSON somente as chaves locais de negócio e restaurá-las apenas no navegador após validação e confirmação.
-- [ ] Confirmar que importar o backup local não altera dados do Supabase nem inclui tokens de autenticação.
+- [ ] Em todas as telas, exportar para JSON somente as chaves locais de negócio, sem tokens de autenticação.
+- [ ] Importar após validação e confirmação: restaurar as chaves locais e, como proprietária autenticada, migrar registros ausentes ao Supabase sem sobrescrever dados remotos.
+- [ ] Permitir substituir somente um evento remoto em andamento que esteja completamente vazio; preservar eventos remotos com data, estoque ou vendas.
+- [ ] Sem sessão de proprietária, rejeitar a importação sem alterar os dados locais ou remotos.
+- [ ] Limpar, após confirmação, somente as chaves locais de catálogo e eventos; manter sessão, demais dados locais e registros do Supabase.
 - [ ] Permitir restaurar os dados iniciais.
 
 ### Compatibilidade
