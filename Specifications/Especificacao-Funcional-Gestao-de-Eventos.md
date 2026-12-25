@@ -60,7 +60,7 @@ O resumo de disponibilidade para iniciar uma venda deverá informar a soma das u
 - Disponibilizar o botão rosa **Salvar estoque**. Inclusões, edições e remoções deverão permanecer pendentes e não alterar o banco de dados até que o usuário acione esse botão.
 - Ao acionar **Salvar estoque**, enviar as alterações pendentes do estoque do evento atual ao banco de dados. Em caso de falha, informar o erro e preservar as alterações pendentes para nova tentativa; não apresentar sucesso antes da confirmação do banco.
 - Exibir quantidade inicial, quantidade vendida e quantidade disponível.
-- Ao editar a quantidade disponível, usar o valor informado como novo saldo atual.
+- Ao editar a quantidade disponível, usar o valor informado como novo saldo atual. O saldo pode ser aumentado acima da quantidade inicial para registrar reposições ou ajustes durante o evento.
 - Não permitir nome vazio, preço negativo, preço com mais de oito casas decimais, quantidade negativa ou valores fracionários de unidades.
 - Não permitir nomes duplicados no estoque do mesmo evento.
 - Remover um produto do estoque não deverá remover suas linhas de venda.

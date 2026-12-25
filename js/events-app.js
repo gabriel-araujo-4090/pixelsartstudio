@@ -485,10 +485,6 @@ await (async function (global) {
       throw new Error('O preço pode ter no máximo oito casas decimais.');
     }
     if (quantityRaw === '' || !Number.isInteger(quantity) || quantity < 0) throw new Error('A quantidade deve ser um número inteiro igual ou maior que zero.');
-    const editedProduct = (state.current.produtos || []).find(product => product.id === editingProductId);
-    if (editedProduct && quantity > editedProduct.quantidadeInicial) {
-      throw new Error('A quantidade disponível não pode superar a quantidade inicial.');
-    }
     const duplicate = (state.current.produtos || []).some(product =>
       product.id !== editingProductId && product.nome.trim().toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
     if (duplicate) throw new Error('Já existe um produto com esse nome no estoque.');

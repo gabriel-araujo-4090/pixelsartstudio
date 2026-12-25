@@ -92,7 +92,7 @@ O guia define RLS habilitada nas cinco tabelas e `is_group_member(uuid)` como fu
 Comparar o schema real com a referência e aplicar uma migração versionada, preservando os dados existentes:
 
 - Renomear `materials.cost` e `packaging.cost` para `unit_price` e ampliar de `numeric(12,4)` para `numeric(20,8)`. A ampliação de escala preserva os valores atuais; validar contagens e valores antes/depois. Não manter duas colunas concorrentes para o mesmo preço.
-- Manter `unit`, `notes` e `updated_by`, que já existem no DDL de referência e devem ser preservados. O banco deve definir `updated_by = auth.uid()` em inserções e atualizações (trigger ou validação equivalente); em atualizações, também incrementar `version` e atualizar `updated_at`.
+- Manter `unit`, `notes` e `updated_by`; a migração adiciona `updated_by` como UUID com referência a `auth.users` quando a coluna estiver ausente. O banco deve definir `updated_by = auth.uid()` em inserções e atualizações (trigger ou validação equivalente); em atualizações, também incrementar `version` e atualizar `updated_at`.
 - Adicionar `active boolean NOT NULL DEFAULT true`, `legacy_id text` e `version integer NOT NULL DEFAULT 1` a `materials` e `packaging`. Adicionar unicidade `(group_id, legacy_id)` quando `legacy_id` não for nulo.
 - Adicionar `version integer NOT NULL DEFAULT 1` também a `pricing_settings`, para concorrência em uma etapa futura, sem migrar novas configurações nesta etapa.
 - A PK atual de `group_members` permite várias associações por usuário. Como a aplicação e a decisão de produto exigem um grupo por usuário, garantir `UNIQUE (user_id)` no banco após verificar e resolver eventuais associações duplicadas.
@@ -213,7 +213,7 @@ A inspeção do schema publicado confirmou as tabelas `events`, `event_products`
 
 A gravação de venda usa `pixelsart_register_event_sale`, que bloqueia o evento e os produtos, valida saldo/preço e grava a venda, seus snapshots e a redução de estoque na mesma transação. Um identificador de requisição evita duplicar a venda após uma resposta de rede perdida. A substituição do estoque também é transacional.
 
-Todos os eventos concluídos são retidos e exibidos. A migração local é idempotente, exige prévia/confirmação e preserva a chave local. Se já houver um evento remoto em andamento com data, estoque ou vendas, o evento local permanece no navegador; um placeholder remoto totalmente vazio pode ser substituído pelo evento local. Reaplicar a função atualizada em `supabase/migration_events_online.sql` antes de publicar o frontend.
+Todos os eventos concluídos são retidos e exibidos. A migração local é idempotente, exige prévia/confirmação e preserva a chave local, inclusive os saldos inicial e disponível registrados no backup. Se já houver um evento remoto em andamento com data, estoque ou vendas, o evento local permanece no navegador; um placeholder remoto totalmente vazio pode ser substituído pelo evento local. Reaplicar a função atualizada em `supabase/migration_events_online.sql` antes de publicar o frontend.
 
 ## 10. Implantação e segredos
 

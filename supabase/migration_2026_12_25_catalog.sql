@@ -14,6 +14,15 @@ alter table public.packaging
 alter table public.pricing_settings
   add column if not exists version integer;
 
+alter table public.materials
+  add column if not exists updated_by uuid references auth.users(id);
+
+alter table public.packaging
+  add column if not exists updated_by uuid references auth.users(id);
+
+alter table public.pricing_settings
+  add column if not exists updated_by uuid references auth.users(id);
+
 do $$
 begin
   if exists (

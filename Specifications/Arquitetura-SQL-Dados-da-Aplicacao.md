@@ -113,7 +113,7 @@ Produtos acabados levados ao evento, independentes dos cadastros de materiais e 
 | `created_at` | `timestamptz` | Sim | Criação do produto. |
 | `updated_at` | `timestamptz` | Sim | Última alteração do produto. |
 
-As quantidades são inteiros não negativos. A quantidade vendida é derivada das linhas de venda relacionadas ao produto. O saldo disponível é armazenado para validação e atualização transacional. Nomes de produtos não removidos devem ser únicos dentro do evento, sem distinção entre maiúsculas/minúsculas ou espaços externos.
+As quantidades são inteiros não negativos e o saldo disponível pode superar a quantidade inicial quando houver reposição ou ajuste durante o evento. A quantidade vendida é derivada das linhas de venda relacionadas ao produto. O saldo disponível é armazenado para validação e atualização transacional. Nomes de produtos não removidos devem ser únicos dentro do evento, sem distinção entre maiúsculas/minúsculas ou espaços externos.
 
 Remoção de produto e substituição de estoque por importação devem marcar produtos anteriores como removidos e criar novos IDs. Não reaplicar vendas antigas sobre os novos saldos.
 
