@@ -1,7 +1,7 @@
 import { createEventsService } from './events-service.js';
 import { supabase } from './supabase.js';
 
-(function (global) {
+await (async function (global) {
   'use strict';
 
   const domain = global.PixelsArtStudioEventsDomain;
@@ -845,5 +845,5 @@ import { supabase } from './supabase.js';
     }
   }
 
-  void initialize();
+  await initialize();
 })(window);
