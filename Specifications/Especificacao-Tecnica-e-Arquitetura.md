@@ -4,26 +4,27 @@
 
 ## 2. Tecnologias e restrições técnicas
 
-A versão atual utiliza tecnologias executáveis diretamente pelo navegador. A integração Supabase descrita no [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md) é uma evolução futura e altera as dependências de rede e persistência apenas quando implementada.
+A aplicação executa no navegador sem backend próprio. Login, sessão persistente e validação de grupo já usam o cliente remoto; as ferramentas de preços e eventos ainda persistem seus dados de negócio no `localStorage`. A próxima etapa para substituir essa persistência está no [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md).
 
 | Tecnologia | Finalidade |
 |---|---|
 | HTML5 | Estrutura das páginas |
 | CSS3 | Estilização e responsividade |
 | JavaScript ES6+ | Regras de negócio e interações |
-| LocalStorage | Persistência local dos dados |
-| Supabase Auth, Postgres e Realtime | Destino futuro; não utilizado pela versão atual |
+| LocalStorage | Persistência atual dos dados de negócio das ferramentas |
+| Supabase Auth e Postgres | Login/grupo e leitura já integrados; gravação de negócio é a próxima etapa |
+| Supabase Realtime | Planejado para materiais e embalagens na próxima etapa; ainda não implementado |
 | JSON | Estrutura dos dados armazenados e backup |
 | CSV | Importação e exportação de dados da Gestão de Eventos |
 
 ### 2.1. Restrições
 
 - Não utilizar Java, Python, PHP ou outras linguagens executadas em servidor.
-- Na versão atual, não utilizar banco de dados externo, APIs externas ou serviços em nuvem.
-- Na evolução Supabase, comunicar-se com o serviço pelo cliente oficial, com autenticação e RLS; não criar servidor próprio.
+- As ferramentas de negócio continuam locais até a implementação da próxima etapa de persistência remota.
+- A comunicação remota já usa o cliente oficial; qualquer leitura/gravação de dados de negócio deve manter autenticação e RLS, sem criar servidor próprio.
 - Não exigir instalação de dependências para executar a aplicação.
 - Não utilizar frameworks JavaScript como React, Angular ou Vue.
-- A versão atual deverá funcionar sem internet depois de disponibilizados os arquivos e recursos locais. A versão com Supabase exigirá conexão para autenticar, ler e gravar dados remotos; não prometer edição offline com sincronização posterior.
+- O login e as consultas remotas exigem conexão. Não prometer edição offline com sincronização posterior; qualquer cache local deverá ser identificado como cache e reconciliado.
 - Fontes, ícones e demais recursos necessários deverão estar armazenados localmente, evitando dependência de CDNs.
 
 ### 2.2. Compatibilidade web e mobile
@@ -81,8 +82,8 @@ PIXEL'S ART STUDIO
 │   └── Cadastro de Embalagens
 │
 └── Persistência
-    ├── LocalStorage (versão atual)
-    └── Supabase (destino futuro, após migração explícita)
+    ├── LocalStorage (dados de negócio atuais; migração planejada)
+    └── PostgreSQL remoto (login/leitura de validação já integrados; próximo destino dos dados de negócio)
 ```
 
 Os módulos deverão manter separadas as regras de cada cálculo. A Gestão de Preços compartilhará os cadastros de materiais e embalagens entre seus módulos. A Gestão de Eventos manterá seus produtos, vendas e histórico independentes desses cadastros.
@@ -128,7 +129,7 @@ A estrutura é uma sugestão. Os desenvolvedores poderão adaptá-la, desde que 
 
 ### 8.1. Tecnologia
 
-O LocalStorage é a persistência da versão atual. Não presumir que a aplicação já esteja conectada ao Supabase. A substituição ou coexistência temporária das fontes de dados deverá seguir o [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md), incluindo migração explícita, tratamento de conflitos e preservação dos backups.
+O `localStorage` ainda é a persistência das ferramentas de negócio; a sessão e a leitura de validação já são remotas. A substituição temporária ou definitiva das fontes de dados deverá seguir o [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md), incluindo migração explícita, tratamento de conflitos e preservação dos backups.
 
 ### 8.2. Estrutura de armazenamento sugerida
 
@@ -154,7 +155,7 @@ Ao abrir a aplicação:
 
 1. Verificar se existem dados armazenados.
 2. Caso existam, carregar os dados salvos.
-3. Caso não existam, inicializar os cadastros com os valores padrão definidos na [Especificação Funcional — Gestão de Preços](Especificacao-Funcional-Gestao-de-Precos.md).
+3. Na persistência local atual, caso não existam, inicializar os cadastros com os valores padrão definidos na [Especificação Funcional — Gestão de Preços](Especificacao-Funcional-Gestao-de-Precos.md). Na etapa remota, a ausência de uma chave local não autoriza importar esses padrões automaticamente: carregar o catálogo do grupo, que pode estar vazio.
 4. Disponibilizar os cadastros de materiais e embalagens à Gestão de Preços.
 5. Carregar ou inicializar o evento em andamento e carregar os eventos concluídos sem substituir dados existentes.
 
@@ -162,7 +163,7 @@ A inicialização não deverá sobrescrever cadastros existentes.
 
 ### 8.4. Alterações
 
-Toda alteração de preço, cadastro ou status da Gestão de Preços deverá ser persistida automaticamente após a confirmação do usuário. Alterações no estoque e registros de venda do evento em andamento também deverão ser persistidos no LocalStorage.
+Na implementação atual, toda alteração de preço, cadastro ou status da Gestão de Preços é persistida localmente após confirmação; alterações no estoque e vendas também usam LocalStorage. Na próxima etapa, materiais e embalagens passam a gravar online no banco e a interface só confirma sucesso após resposta do servidor; eventos permanecem locais até etapa posterior.
 
 Ao navegar entre as ferramentas, os dados deverão permanecer disponíveis.
 
@@ -186,7 +187,9 @@ A restauração deverá ser uma ação explícita, nunca automática.
 
 ### 8.6. Evolução para persistência compartilhada
 
-A modelagem remota deve acomodar o cadastro único de itens (separando materiais e embalagens pelo campo `categoria`), os parâmetros de precificação que hoje não são persistidos, e os dados de eventos e vendas. Não sincronizar o JSON bruto do LocalStorage como uma única linha sem avaliar concorrência e isolamento por grupo. Os nomes e o mapeamento detalhado das tabelas, importação inicial, autenticação, políticas RLS e publicação estão no [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md).
+A próxima etapa migra materiais e embalagens em tabelas separadas, com UUID remoto e `legacy_id` para correlacionar IDs locais. O modelo de destino usa `unit_price numeric(20,8)`, preserva `unit`, `notes` e auditoria do DDL original e acrescenta `active` e `version`; alterações condicionam a gravação à versão lida e conflitos não são reaplicados automaticamente. A migração compara dados locais e remotos, exige confirmação para substituir dados remotos, mantém os backups e não oferece edição offline. Realtime deverá atualizar materiais e embalagens entre dispositivos.
+
+As tabelas de eventos e a RPC transacional de vendas ainda precisam ser implementadas em etapa posterior. Não sincronizar o JSON bruto do LocalStorage como uma única linha sem avaliar concorrência e isolamento por grupo. O schema de referência, as diferenças, o mapeamento, as políticas e os critérios de migração estão no [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md) e na [Arquitetura SQL dos dados da aplicação](Arquitetura-SQL-Dados-da-Aplicacao.md).
 
 Enquanto a integração não estiver concluída, a interface e a documentação não devem afirmar que os dados são compartilhados ou que estão salvos remotamente.
 

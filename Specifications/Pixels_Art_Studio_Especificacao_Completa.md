@@ -24,7 +24,7 @@ A aplicação terá duas ferramentas independentes:
 
 2. **Gestão de Eventos:** usa uma tela fixa reutilizada a cada evento para informar a data, cadastrar estoque de produtos acabados, registrar vendas, concluir o evento e consultar/exportar os dois eventos concluídos mais recentes.
 
-A versão atual funciona no navegador sem backend ou serviços externos. A evolução planejada para sincronização autenticada entre dispositivos está descrita em [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md) e não deve ser considerada implementada até a conclusão dos respectivos critérios de aceite.
+A aplicação funciona no navegador sem backend próprio. Login persistente, validação do grupo e leitura inicial remota já estão integrados; os dados de negócio das ferramentas ainda usam armazenamento local. A substituição dessa persistência e a sincronização entre dispositivos estão descritas em [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md) e não devem ser consideradas implementadas até a conclusão dos critérios de aceite.
 
 ## 2. Organização das especificações
 
