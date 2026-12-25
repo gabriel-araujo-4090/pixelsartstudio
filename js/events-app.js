@@ -439,17 +439,17 @@ await (async function (global) {
 
   function openDialog(dialog) {
     try {
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else {
-        dialog.setAttribute('open', '');
-        dialog.classList.add('fallback-open');
-        document.body.classList.add('dialog-fallback-open');
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+        if (dialog.open) return;
       }
-    } catch (_) {
-      dialog.setAttribute('open', '');
-      dialog.classList.add('fallback-open');
-      document.body.classList.add('dialog-fallback-open');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      showError('#app-error', `Não foi possível abrir a janela de diálogo nativa: ${message}`);
     }
+    dialog.setAttribute('open', '');
+    dialog.classList.add('fallback-open');
+    document.body.classList.add('dialog-fallback-open');
   }
 
   function closeDialog(dialog) {

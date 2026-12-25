@@ -73,6 +73,12 @@ do $$ begin
   end if;
 end $$;
 
+update public.materials set active = true where active is null;
+update public.materials set version = 1 where version is null;
+update public.packaging set active = true where active is null;
+update public.packaging set version = 1 where version is null;
+update public.pricing_settings set version = 1 where version is null;
+
 alter table public.materials
   alter column unit_price type numeric(20,8),
   alter column unit_price set default 0,
@@ -94,12 +100,6 @@ alter table public.packaging
 alter table public.pricing_settings
   alter column version set default 1,
   alter column version set not null;
-
-update public.materials set active = true where active is null;
-update public.materials set version = 1 where version is null;
-update public.packaging set active = true where active is null;
-update public.packaging set version = 1 where version is null;
-update public.pricing_settings set version = 1 where version is null;
 
 do $$ begin
   if exists (

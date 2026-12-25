@@ -16,11 +16,12 @@ Ao acessar a tela, a aplicação deverá carregar o evento em andamento, caso ex
 
 1. Informar ou alterar a data do evento.
 2. Cadastrar, editar e remover produtos do estoque.
-3. Abrir **Nova venda** para registrar uma venda dos produtos disponíveis em um modal.
-4. Importar produtos para o estoque ou exportar estoque e vendas.
-5. Concluir o evento.
+3. Acionar o botão rosa **Salvar estoque** para enviar ao banco de dados as alterações pendentes do estoque do evento atual.
+4. Abrir **Nova venda** para registrar uma venda dos produtos disponíveis em um modal e reverter vendas já registradas.
+5. Importar produtos para o estoque ou exportar estoque e vendas.
+6. Concluir o evento.
 
-As alterações do evento em andamento deverão ser persistidas automaticamente no navegador.
+As alterações do evento em andamento deverão ser preservadas automaticamente no navegador. As alterações de estoque somente serão enviadas ao banco de dados quando o usuário acionar **Salvar estoque**.
 
 ### 2.2. Conclusão e histórico
 
@@ -56,6 +57,8 @@ O resumo de disponibilidade para iniciar uma venda deverá informar a soma das u
 ### 3.2. Operações e regras
 
 - Permitir cadastrar, editar e remover produtos do estoque do evento em andamento.
+- Disponibilizar o botão rosa **Salvar estoque**. Inclusões, edições e remoções deverão permanecer pendentes e não alterar o banco de dados até que o usuário acione esse botão.
+- Ao acionar **Salvar estoque**, enviar as alterações pendentes do estoque do evento atual ao banco de dados. Em caso de falha, informar o erro e preservar as alterações pendentes para nova tentativa; não apresentar sucesso antes da confirmação do banco.
 - Exibir quantidade inicial, quantidade vendida e quantidade disponível.
 - Ao editar a quantidade disponível, usar o valor informado como novo saldo atual.
 - Não permitir nome vazio, preço negativo, preço com mais de oito casas decimais, quantidade negativa ou valores fracionários de unidades.
@@ -89,6 +92,7 @@ Regras:
 - Preços, descontos, subtotais e totais deverão aceitar no máximo oito casas decimais. O frontend deverá validar esse limite antes de salvar, sem arredondar ou truncar valores com precisão superior.
 - Na apresentação de preços, exibir até oito casas decimais e omitir zeros não significativos à direita, mantendo ao menos duas casas na apresentação monetária usual (por exemplo, `R$ 1,20` e `R$ 0,01234567`).
 - Após salvar a venda, reduzir imediatamente o saldo disponível.
+- Disponibilizar uma ação **Reverter venda** para cada venda registrada. Após confirmação, a reversão deverá cancelar a venda e restaurar ao estoque as quantidades correspondentes, sem apagar os dados da venda original. A reversão e a restauração do estoque deverão ser atômicas e não poderão ser feitas em eventos concluídos.
 - Não permitir registrar vendas em eventos concluídos.
 - Se a importação substituir o estoque durante um evento, os registros de venda permanecerão inalterados. Os produtos importados recebem novos identificadores; suas quantidades tornam-se os novos saldos disponíveis, sem reaplicar vendas anteriores. As vendas anteriores continuam no histórico do evento com os dados capturados na ocasião.
 - A gravação da venda, de suas linhas e da redução de estoque deverá ser atômica: se qualquer validação ou gravação falhar, nenhuma parte da operação deverá ser persistida.
@@ -224,6 +228,6 @@ Em vendas exportadas, `precoUnitario` é o valor efetivamente cobrado e `precoUn
 
 ## 6. Persistência e privacidade
 
-**Persistência online:** eventos, estoque e vendas são armazenados nas tabelas relacionais do Supabase e compartilhados por `group_id`. Proprietários podem alterar; membros podem consultar. O registro de venda usa uma RPC transacional para gravar snapshots e reduzir o estoque atomicamente. O histórico remoto apresenta todos os eventos concluídos, sem a limitação local de dois.
+**Persistência online:** eventos, estoque e vendas são armazenados nas tabelas relacionais do Supabase e compartilhados por `group_id`. Proprietários podem alterar; membros podem consultar. Alterações de estoque só são enviadas ao banco ao acionar **Salvar estoque**. O registro de venda usa uma RPC transacional para gravar snapshots e reduzir o estoque atomicamente; a reversão de venda também deverá ser transacional e restaurar as quantidades sem apagar o registro original. O histórico remoto apresenta todos os eventos concluídos, sem a limitação local de dois.
 
 Os dados locais anteriores são mantidos no navegador. A tela apresenta uma prévia e exige confirmação antes de importar; conflitos com um evento remoto em andamento não substituem dados remotos. A migração SQL aditiva está em `supabase/migration_events_online.sql` e deve ser aplicada antes de publicar o frontend. A exportação/importação CSV/JSON continua sendo operação de arquivo, separada da sincronização. Tabelas, campos, precisão, relações, permissões e operação transacional estão descritos em [Arquitetura SQL dos dados da aplicação](Arquitetura-SQL-Dados-da-Aplicacao.md).
