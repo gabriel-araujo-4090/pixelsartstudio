@@ -137,6 +137,7 @@
     }
 
     const quantities = new Map();
+    const groupedItems = new Map();
     items.forEach((item, index) => {
       requireObject(item, `O item ${index + 1} da venda`);
       if (typeof item.produtoId !== "string" || item.produtoId.trim() === "") {
@@ -144,6 +145,15 @@
       }
       const quantity = requireInteger(item.quantidade, `A quantidade do item ${index + 1}`, 1);
       quantities.set(item.produtoId, (quantities.get(item.produtoId) || 0) + quantity);
+      const product = event.produtos.find((entry) => entry.id === item.produtoId);
+      if (!product) fail(`O produto "${item.produtoId}" não existe no estoque atual.`);
+      const unitPrice = own(item, "precoUnitario")
+        ? requirePrice(item.precoUnitario, `O preço do item ${index + 1}`)
+        : requirePrice(product.precoUnitario, `O preço de "${product.nome}"`);
+      const key = `${item.produtoId}\u0000${unitPrice}`;
+      const grouped = groupedItems.get(key) || { product, quantity: 0, unitPrice };
+      grouped.quantity += quantity;
+      groupedItems.set(key, grouped);
     });
 
     const saleItems = [];
@@ -154,7 +164,10 @@
       if (quantity > product.quantidadeDisponivel) {
         fail(`A quantidade vendida de "${product.nome}" excede o saldo disponível.`);
       }
-      const subtotal = quantity * requirePrice(product.precoUnitario, `O preço de "${product.nome}"`);
+    });
+
+    groupedItems.forEach(({ product, quantity, unitPrice }) => {
+      const subtotal = quantity * unitPrice;
       if (!Number.isFinite(subtotal)) fail("O subtotal da venda excede o limite numérico permitido.");
       saleItems.push({
         product,
@@ -162,7 +175,7 @@
           produtoId: product.id,
           nomeProduto: product.nome,
           quantidade: quantity,
-          precoUnitario: product.precoUnitario,
+          precoUnitario: unitPrice,
           subtotal,
         },
       });

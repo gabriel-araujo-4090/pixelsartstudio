@@ -24,7 +24,7 @@ A aplicação terá duas ferramentas independentes:
 
 2. **Gestão de Eventos:** usa uma tela fixa reutilizada a cada evento para informar a data, cadastrar estoque de produtos acabados, registrar vendas, concluir o evento e consultar/exportar os dois eventos concluídos mais recentes.
 
-A aplicação deverá funcionar no navegador sem backend ou serviços externos. As especificações técnicas detalhadas definem as tecnologias, o armazenamento local, as limitações e os requisitos de execução.
+A versão atual funciona no navegador sem backend ou serviços externos. A evolução planejada para sincronização autenticada entre dispositivos está descrita em [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md) e não deve ser considerada implementada até a conclusão dos respectivos critérios de aceite.
 
 ## 2. Organização das especificações
 
@@ -37,6 +37,7 @@ As especificações abaixo complementam este documento. Em caso de alteração, 
 | [Especificação Técnica e de Arquitetura](Especificacao-Tecnica-e-Arquitetura.md) | Tecnologias, restrições, arquitetura, persistência e diretrizes de implementação |
 | [Especificação de UX/UI](Especificacao-de-UX-UI.md) | Navegação, telas, identidade visual, responsividade e acessibilidade |
 | [Especificação de Validação e Testes](Especificacao-de-Validacao-e-Testes.md) | Regras de validação, precisão, critérios de aceite e cenários de teste |
+| [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md) | Migração planejada da persistência local para sincronização por grupo, autenticação e RLS |
 
 ## 3. Escopo da primeira versão
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="auth-pending">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -65,18 +65,10 @@
 
     <section class="panel event-panel" aria-labelledby="sale-title">
       <div class="panel-heading event-section-heading">
-        <div><p class="eyebrow">NO EVENTO</p><h2 id="sale-title">Registrar uma venda</h2></div>
-        <span id="sale-availability" class="event-hint"></span>
+        <div><p class="eyebrow">NO EVENTO</p><h2 id="sale-title">Vendas</h2></div>
+        <button type="button" class="button button-primary" id="open-sale-dialog">＋ Nova venda</button>
       </div>
-      <form id="sale-form" novalidate>
-        <div id="sale-lines" class="sale-lines"></div>
-        <div class="sale-form-footer">
-          <button type="button" class="button button-secondary" id="add-sale-line">＋ Adicionar produto</button>
-          <div class="sale-total"><span>Total da venda</span><strong id="sale-total">R$ 0,00</strong></div>
-          <button type="submit" class="button button-primary" id="save-sale">Salvar venda</button>
-        </div>
-        <p id="sale-error" class="error-message" role="alert" hidden></p>
-      </form>
+      <p id="sale-availability" class="event-hint"></p>
     </section>
 
     <section class="panel event-panel" aria-labelledby="sales-history-title">
@@ -124,6 +116,26 @@
     </section>
   </main>
 
+  <dialog id="sale-dialog" class="item-dialog sale-dialog">
+    <form id="sale-form" novalidate>
+      <div class="dialog-heading">
+        <div><p class="eyebrow">NO EVENTO</p><h2>Registrar uma venda</h2></div>
+        <button type="button" class="icon-button" id="close-sale-dialog" aria-label="Fechar">×</button>
+      </div>
+      <p id="sale-dialog-availability" class="event-hint"></p>
+      <div id="sale-lines" class="sale-lines"></div>
+      <div class="sale-form-footer">
+        <button type="button" class="button button-secondary" id="add-sale-line">＋ Adicionar produto</button>
+        <div class="sale-total"><span>Total da venda</span><strong id="sale-total">R$ 0,00</strong></div>
+      </div>
+      <p id="sale-error" class="error-message" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button button-quiet" id="cancel-sale-dialog">Cancelar</button>
+        <button type="submit" class="button button-primary" id="save-sale">Salvar venda</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="product-dialog" class="item-dialog">
     <form id="product-form" novalidate>
       <div class="dialog-heading">
@@ -139,8 +151,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script defer src="../js/events-domain.js"></script>
-  <script defer src="../js/events-storage.js"></script>
-  <script defer src="../js/events-app.js"></script>
+  <script type="module" src="../js/protected-page.js"></script>
 </body>
 </html>

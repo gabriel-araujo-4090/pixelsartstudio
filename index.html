@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="auth-pending">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -55,10 +55,9 @@
         <span class="card-link">Organizar evento <span aria-hidden="true">→</span></span>
       </a>
     </div>
+    <p class="login-validation-link"><a href="pages/login.html">Acessar área compartilhada →</a></p>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script defer src="js/domain.js"></script>
-  <script defer src="js/storage.js"></script>
-  <script defer src="js/app.js"></script>
+  <script type="module" src="js/protected-page.js"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@ Ao acessar a tela, a aplicação deverá carregar o evento em andamento, caso ex
 
 1. Informar ou alterar a data do evento.
 2. Cadastrar, editar e remover produtos do estoque.
-3. Registrar vendas dos produtos disponíveis.
+3. Abrir **Nova venda** para registrar uma venda dos produtos disponíveis em um modal.
 4. Importar produtos para o estoque ou exportar estoque e vendas.
 5. Concluir o evento.
 
@@ -48,6 +48,10 @@ Cada produto cadastrado no estoque do evento deverá possuir:
 O formulário de cadastro deverá solicitar **nome, preço e quantidade**. `quantidadeInicial` e `quantidadeDisponivel` são mantidos internamente para possibilitar o controle do saldo. Na importação, o campo `quantidade` representa a quantidade disponível no momento da importação.
 
 Produtos removidos do estoque não deverão apagar vendas já registradas. Cada venda deverá guardar uma cópia do nome e do preço praticado para manter o histórico independente do cadastro atual.
+
+No cadastro da venda, cada linha poderá ter um preço promocional próprio, sem alterar o preço cadastrado no estoque. O preço final praticado deverá ser preservado na linha de venda e utilizado no subtotal e total.
+
+O resumo de disponibilidade para iniciar uma venda deverá informar a soma das unidades disponíveis, além da quantidade de produtos com saldo; não deve confundir quantidade de tipos com total de unidades.
 
 ### 3.2. Operações e regras
 

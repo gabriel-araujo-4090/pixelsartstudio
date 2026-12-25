@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8fd">
+  <meta name="description" content="Entre na área compartilhada do Pixel's Art Studio.">
+  <title>Entrar — Pixel's Art Studio</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../index.html" aria-label="Pixel's Art Studio — início">
+      <img class="brand-logo" src="../assets/pixels-art-studio-logo.png" alt="">
+      <span>Pixel's Art Studio</span>
+    </a>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a href="../index.html">Início</a>
+    </nav>
+  </header>
+
+  <main class="container login-page">
+    <div class="page-heading">
+      <a class="back-link" href="../index.html">← Início</a>
+      <p class="eyebrow">ACESSO À CONTA</p>
+      <h1>Acesso compartilhado</h1>
+      <p>Entre com sua conta para acessar a área compartilhada.</p>
+    </div>
+
+    <section id="login-section" class="panel login-panel">
+      <h2>Entrar</h2>
+      <form id="login-form" class="login-form">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button id="login-button" class="button button-primary" type="submit">Entrar</button>
+      </form>
+      <p id="login-status" class="auth-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="app-section" class="panel login-results-panel" hidden>
+      <h2>Login validado</h2>
+      <p id="user-info"></p>
+      <p id="app-status" class="auth-status" role="status" aria-live="polite"></p>
+      <h3>Dados encontrados</h3>
+      <pre id="data-results"></pre>
+      <div class="login-actions">
+        <button id="retry-button" class="button button-secondary" type="button" hidden>Tentar consulta novamente</button>
+        <button id="logout-button" class="button button-quiet" type="button">Sair</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="../js/login.js"></script>
+</body>
+</html>

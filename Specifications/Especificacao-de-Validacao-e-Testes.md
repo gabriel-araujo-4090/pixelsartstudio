@@ -26,6 +26,8 @@ Outras regras:
 - Se não houver materiais ou embalagens selecionados, apresentar custo zero.
 - No estoque do evento, o nome é obrigatório, o preço não pode ser negativo e as quantidades devem ser inteiros não negativos.
 - Uma venda deve ter quantidade inteira maior que zero e não pode exceder o saldo disponível.
+- O preço promocional de uma linha de venda, quando informado, deve ser finito e maior ou igual a zero; ele não altera o preço do produto no estoque.
+- O resumo da venda deve calcular a disponibilidade pela soma das unidades em estoque, não pela contagem dos produtos distintos.
 - A data do evento é obrigatória para concluir o evento.
 - Uma importação de estoque deve validar todos os registros antes de substituir os produtos atuais; falha de validação não pode alterar os dados existentes.
 
@@ -100,6 +102,9 @@ A aplicação será considerada funcional quando atender aos seguintes critério
 - [ ] Permitir cadastrar, editar e remover produtos com nome, preço e quantidade.
 - [ ] Exibir quantidade inicial e disponível e reduzir o saldo ao registrar uma venda.
 - [ ] Registrar vendas com data/hora, produto, quantidade, preço unitário e subtotal preservados.
+- [ ] Abrir o formulário de venda em modal ao selecionar **Nova venda**.
+- [ ] Permitir alterar o preço unitário promocional de uma linha com a ação visual `$↓` e preservar esse valor somente no registro da venda.
+- [ ] Exibir o total de unidades disponíveis para venda, distinto da quantidade de produtos cadastrados.
 - [ ] Rejeitar quantidade inválida ou venda superior ao saldo, sem alterar o estoque.
 - [ ] Oferecer menus Importar e Exportar, cada um com opções CSV e JSON.
 - [ ] Importar estoque do evento em andamento após confirmação; substituir os produtos atuais, usar quantidades importadas como novos saldos, preservar as vendas já registradas e rejeitar arquivos inválidos sem alterações parciais.

@@ -4,7 +4,7 @@
 
 ## 2. Tecnologias e restrições técnicas
 
-A implementação deverá utilizar exclusivamente tecnologias executáveis diretamente pelo navegador.
+A versão atual utiliza tecnologias executáveis diretamente pelo navegador. A integração Supabase descrita no [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md) é uma evolução futura e altera as dependências de rede e persistência apenas quando implementada.
 
 | Tecnologia | Finalidade |
 |---|---|
@@ -12,18 +12,18 @@ A implementação deverá utilizar exclusivamente tecnologias executáveis diret
 | CSS3 | Estilização e responsividade |
 | JavaScript ES6+ | Regras de negócio e interações |
 | LocalStorage | Persistência local dos dados |
+| Supabase Auth, Postgres e Realtime | Destino futuro; não utilizado pela versão atual |
 | JSON | Estrutura dos dados armazenados e backup |
 | CSV | Importação e exportação de dados da Gestão de Eventos |
 
 ### 2.1. Restrições
 
 - Não utilizar Java, Python, PHP ou outras linguagens executadas em servidor.
-- Não utilizar banco de dados externo.
-- Não utilizar APIs externas.
-- Não depender de serviços em nuvem.
+- Na versão atual, não utilizar banco de dados externo, APIs externas ou serviços em nuvem.
+- Na evolução Supabase, comunicar-se com o serviço pelo cliente oficial, com autenticação e RLS; não criar servidor próprio.
 - Não exigir instalação de dependências para executar a aplicação.
 - Não utilizar frameworks JavaScript como React, Angular ou Vue.
-- A aplicação deverá funcionar sem internet depois de disponibilizados os arquivos e recursos locais.
+- A versão atual deverá funcionar sem internet depois de disponibilizados os arquivos e recursos locais. A versão com Supabase exigirá conexão para autenticar, ler e gravar dados remotos; não prometer edição offline com sincronização posterior.
 - Fontes, ícones e demais recursos necessários deverão estar armazenados localmente, evitando dependência de CDNs.
 
 ### 2.2. Compatibilidade web e mobile
@@ -81,7 +81,8 @@ PIXEL'S ART STUDIO
 │   └── Cadastro de Embalagens
 │
 └── Persistência
-    └── LocalStorage
+    ├── LocalStorage (versão atual)
+    └── Supabase (destino futuro, após migração explícita)
 ```
 
 Os módulos deverão manter separadas as regras de cada cálculo. A Gestão de Preços compartilhará os cadastros de materiais e embalagens entre seus módulos. A Gestão de Eventos manterá seus produtos, vendas e histórico independentes desses cadastros.
@@ -127,37 +128,21 @@ A estrutura é uma sugestão. Os desenvolvedores poderão adaptá-la, desde que 
 
 ### 8.1. Tecnologia
 
-Utilizar exclusivamente LocalStorage para armazenar os dados da aplicação.
-
-Não deverá existir comunicação com servidores externos.
+O LocalStorage é a persistência da versão atual. Não presumir que a aplicação já esteja conectada ao Supabase. A substituição ou coexistência temporária das fontes de dados deverá seguir o [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md), incluindo migração explícita, tratamento de conflitos e preservação dos backups.
 
 ### 8.2. Estrutura de armazenamento sugerida
 
-Utilizar chaves independentes:
+As chaves efetivamente utilizadas pelo código atual são:
 
 ```javascript
-localStorage.setItem(
-    "pixels_art_studio_materials",
-    JSON.stringify(materiais)
-);
+"pixelsArtStudio.items.v1"
+// Array de { id, nome, precoUnitario, categoria: "MATERIAL" | "EMBALAGEM", ativo }
 
-localStorage.setItem(
-    "pixels_art_studio_packaging",
-    JSON.stringify(embalagens)
-);
-
-localStorage.setItem(
-    "pixels_art_studio_event_current",
-    JSON.stringify(eventoEmAndamento)
-);
-
-localStorage.setItem(
-    "pixels_art_studio_events_completed",
-    JSON.stringify(eventosConcluidos)
-);
+"pixelsArtStudio.events.v1"
+// Objeto { current: eventoEmAndamento, history: eventosConcluidos }
 ```
 
-`eventoEmAndamento` deverá conter a data, os produtos em estoque e os registros de venda. `eventosConcluidos` deverá conter no máximo os dois eventos concluídos mais recentes, incluindo estoque final e vendas. Os registros concluídos serão imutáveis pela interface.
+Os campos de evento, produto, venda e item de venda estão definidos na validação de `js/events-storage.js`; `history` contém no máximo dois eventos concluídos. Os parâmetros de precificação de chaveiros (tempo, custo por minuto, margem e taxa) são entradas de formulário e não são persistidos atualmente. Não inventar chaves de configuração inexistentes durante a migração.
 
 A tela é fixa: a conclusão arquiva o evento atual, remove do histórico o mais antigo caso já existam dois e inicializa um novo evento em andamento em branco.
 
@@ -198,6 +183,12 @@ A importação de backup geral deverá validar a estrutura antes de substituir o
 - As operações de evento deverão usar APIs de arquivo/download do próprio navegador, sem serviços externos.
 
 A restauração deverá ser uma ação explícita, nunca automática.
+
+### 8.6. Evolução para persistência compartilhada
+
+A modelagem remota deve acomodar o cadastro único de itens (separando materiais e embalagens pelo campo `categoria`), os parâmetros de precificação que hoje não são persistidos, e os dados de eventos e vendas. Não sincronizar o JSON bruto do LocalStorage como uma única linha sem avaliar concorrência e isolamento por grupo. Os nomes e o mapeamento detalhado das tabelas, importação inicial, autenticação, políticas RLS e publicação estão no [Plano de Implementação Supabase](Plano-de-Implementacao-Supabase.md).
+
+Enquanto a integração não estiver concluída, a interface e a documentação não devem afirmar que os dados são compartilhados ou que estão salvos remotamente.
 
 
 ## 14. Considerações finais e diretrizes de desenvolvimento

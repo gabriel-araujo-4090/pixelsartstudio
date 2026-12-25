@@ -11,6 +11,7 @@
   let toastTimer;
 
   const productDialog = $('#product-dialog');
+  const saleDialog = $('#sale-dialog');
 
   function showError(selector, message) {
     const element = $(selector);
@@ -154,10 +155,14 @@
     const container = $('#sale-lines');
     container.replaceChildren();
     const available = availableProducts();
-    $('#sale-availability').textContent = available.length
-      ? `${available.length} ${available.length === 1 ? 'produto disponível' : 'produtos disponíveis'}`
-      : 'Cadastre produtos com saldo para registrar vendas.';
+    const availableUnits = available.reduce((total, product) => total + safeCount(product.quantidadeDisponivel), 0);
+    const availabilityText = available.length
+      ? `${availableUnits} ${availableUnits === 1 ? 'unidade disponível' : 'unidades disponíveis'} em ${available.length} ${available.length === 1 ? 'produto' : 'produtos'}`
+      : 'Nenhuma unidade disponível para venda.';
+    $('#sale-availability').textContent = availabilityText;
+    $('#sale-dialog-availability').textContent = availabilityText;
     const isLocked = isCompleted(state.current);
+    $('#open-sale-dialog').disabled = isLocked || available.length === 0;
     $('#add-sale-line').disabled = isLocked || available.length === 0;
     $('#save-sale').disabled = isLocked || available.length === 0;
     $('#sale-form').classList.toggle('is-locked', isLocked);
@@ -191,15 +196,32 @@
     productLabel.append(select);
 
     const priceLabel = document.createElement('label');
-    priceLabel.append(document.createTextNode('Preço unitário'));
     const price = document.createElement('output');
     price.className = 'sale-line-price';
     price.textContent = '—';
-    priceLabel.append(price);
+    const priceAction = makeButton('$↓', 'sale-price-action', () => {
+      priceEditor.hidden = !priceEditor.hidden;
+      priceAction.setAttribute('aria-expanded', String(!priceEditor.hidden));
+      if (!priceEditor.hidden) priceEditor.focus();
+    }, 'Alterar o preço desta linha da venda');
+    priceAction.setAttribute('aria-expanded', 'false');
+    const priceHeading = document.createElement('span');
+    priceHeading.className = 'sale-price-heading';
+    priceHeading.append(document.createTextNode('Preço unitário'), priceAction);
+    const priceEditor = document.createElement('input');
+    priceEditor.className = 'sale-price-editor';
+    priceEditor.type = 'number';
+    priceEditor.min = '0';
+    priceEditor.step = 'any';
+    priceEditor.inputMode = 'decimal';
+    priceEditor.setAttribute('aria-label', 'Preço promocional nesta venda');
+    priceEditor.hidden = true;
+    priceLabel.append(priceHeading, price, priceEditor);
 
     const quantityLabel = document.createElement('label');
     quantityLabel.append(document.createTextNode('Quantidade'));
     const quantity = document.createElement('input');
+    quantity.className = 'sale-quantity-input';
     quantity.type = 'number';
     quantity.min = '1';
     quantity.step = '1';
@@ -220,11 +242,13 @@
     select.addEventListener('change', () => {
       const selected = available.find(product => product.id === select.value);
       price.textContent = selected ? money.format(safeCount(selected.precoUnitario)) : '—';
+      priceEditor.value = selected ? String(selected.precoUnitario) : '';
       quantity.max = selected ? String(selected.quantidadeDisponivel) : '';
       refreshSaleProductChoices();
       updateSaleTotal();
     });
     quantity.addEventListener('input', updateSaleTotal);
+    priceEditor.addEventListener('input', updateSaleTotal);
     select.disabled = isLocked || available.length === 0;
     quantity.disabled = isLocked || available.length === 0;
     remove.disabled = isLocked;
@@ -255,8 +279,14 @@
     let total = 0;
     $('#sale-lines').querySelectorAll('.sale-line').forEach(line => {
       const product = (state.current.produtos || []).find(item => item.id === $('.sale-product-select', line).value);
-      const quantity = Number($('input', line).value);
-      if (product && Number.isFinite(quantity) && quantity > 0) total += safeCount(product.precoUnitario) * quantity;
+      const quantity = Number($('.sale-quantity-input', line).value);
+      const priceEditor = $('.sale-price-editor', line);
+      const unitPrice = !priceEditor.hidden && priceEditor.value !== ''
+        ? Number(priceEditor.value)
+        : safeCount(product && product.precoUnitario);
+      if (product && Number.isFinite(quantity) && quantity > 0 && Number.isFinite(unitPrice) && unitPrice >= 0) {
+        total += unitPrice * quantity;
+      }
     });
     $('#sale-total').textContent = money.format(total);
   }
@@ -457,6 +487,21 @@
   }
 
   function bindSales() {
+    $('#open-sale-dialog').addEventListener('click', () => {
+      if (isCompleted(state.current) || availableProducts().length === 0) return;
+      showError('#sale-error', '');
+      renderSaleLines();
+      openDialog(saleDialog);
+      $('.sale-product-select').focus();
+    });
+    $('#close-sale-dialog').addEventListener('click', () => closeDialog(saleDialog));
+    $('#cancel-sale-dialog').addEventListener('click', () => closeDialog(saleDialog));
+    saleDialog.addEventListener('click', event => {
+      if (event.target === saleDialog) closeDialog(saleDialog);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && saleDialog.classList.contains('fallback-open')) closeDialog(saleDialog);
+    });
     $('#add-sale-line').addEventListener('click', () => {
       if (isCompleted(state.current)) return;
       const selectedCount = [...$('#sale-lines').querySelectorAll('.sale-product-select')].filter(select => select.value).length;
@@ -474,20 +519,28 @@
         const items = [];
         $('#sale-lines').querySelectorAll('.sale-line').forEach(line => {
           const produtoId = $('.sale-product-select', line).value;
-          const rawQuantity = $('input', line).value;
+          const rawQuantity = $('.sale-quantity-input', line).value;
           if (!produtoId) throw new Error('Selecione um produto para cada linha da venda.');
           const quantidade = Number(rawQuantity);
           if (rawQuantity === '' || !Number.isInteger(quantidade) || quantidade <= 0) throw new Error('Informe uma quantidade inteira maior que zero.');
           const product = state.current.produtos.find(item => item.id === produtoId);
           if (!product) throw new Error('Um produto selecionado não está mais no estoque.');
           if (quantidade > safeCount(product.quantidadeDisponivel)) throw new Error(`O saldo disponível de ${product.nome} é ${product.quantidadeDisponivel}.`);
-          items.push({ produtoId, quantidade });
+          const priceEditor = $('.sale-price-editor', line);
+          if (!priceEditor.hidden && priceEditor.value === '') {
+            throw new Error(`Informe um preço válido para ${product.nome}.`);
+          }
+          const precoUnitario = priceEditor.hidden ? product.precoUnitario : Number(priceEditor.value);
+          if (!Number.isFinite(precoUnitario) || precoUnitario < 0) {
+            throw new Error(`Informe um preço válido para ${product.nome}.`);
+          }
+          items.push({ produtoId, quantidade, precoUnitario });
         });
         if (!items.length) throw new Error('Adicione ao menos um produto à venda.');
         invokeEventMethod('registerSale', state.current, items);
         showError('#sale-error', '');
         renderAll();
-        saveState('Venda registrada e saldo atualizado.');
+        if (saveState('Venda registrada e saldo atualizado.')) closeDialog(saleDialog);
       } catch (error) {
         showError('#sale-error', error.message || 'Não foi possível registrar a venda.');
       }
@@ -608,7 +661,7 @@
   function initialize() {
     if (!domain || !storage) {
       showError('#app-error', 'A Gestão de Eventos não pode ser carregada: os módulos de eventos não foram encontrados.');
-      ['#event-date', '#add-product', '#add-sale-line', '#save-sale', '#complete-event', '#import-file', '#export-event-data']
+      ['#event-date', '#add-product', '#open-sale-dialog', '#add-sale-line', '#save-sale', '#complete-event', '#import-file', '#export-event-data']
         .forEach(selector => { $(selector).disabled = true; });
       return;
     }
@@ -630,7 +683,7 @@
       if (needsInitialSave) saveState();
     } catch (error) {
       showError('#app-error', `Não foi possível carregar os eventos: ${error.message || 'erro nos dados salvos.'}`);
-      ['#event-date', '#add-product', '#add-sale-line', '#save-sale', '#complete-event', '#import-file', '#export-event-data']
+      ['#event-date', '#add-product', '#open-sale-dialog', '#add-sale-line', '#save-sale', '#complete-event', '#import-file', '#export-event-data']
         .forEach(selector => { $(selector).disabled = true; });
     }
   }
